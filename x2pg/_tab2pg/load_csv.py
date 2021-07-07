@@ -1,7 +1,7 @@
 import csv
 from typing import Callable, List, Union, Optional, IO, Iterable
 
-from x2pg.tab2pg.util import translate_cols, translate_col
+from x2pg._tab2pg.util import translate_cols, translate_col
 
 
 def _get_row(f: IO, row_num: Optional[int]) -> Optional[tuple]:

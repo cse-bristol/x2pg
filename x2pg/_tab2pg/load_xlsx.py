@@ -3,7 +3,7 @@ from typing import Union, List, Optional, Callable, Iterable, IO
 from openpyxl import load_workbook
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 
-from x2pg.tab2pg.util import translate_cols, translate_col
+from x2pg._tab2pg.util import translate_cols, translate_col
 
 
 def load(file: Union[str, IO],

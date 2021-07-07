@@ -1,7 +1,7 @@
 import unittest
 from typing import List
 
-from x2pg.tab2pg import util
+from x2pg._tab2pg import util
 
 
 def _parameterised_test(mapping: List[tuple], fn):

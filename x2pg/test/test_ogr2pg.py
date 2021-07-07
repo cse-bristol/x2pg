@@ -1,7 +1,7 @@
 import unittest
 from typing import List, Dict, Union
 
-from x2pg.ogr2ogr import _create_command, _set_or_append
+from x2pg._ogr2pg import _create_command, _set_or_append
 
 
 def _parameterised_test(mapping: List[tuple], fn):

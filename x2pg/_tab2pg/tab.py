@@ -11,7 +11,7 @@ from typing import List, Union, Callable, Optional, Iterable, IO, Tuple
 from psycopg2.sql import SQL
 
 from x2pg import db
-from x2pg.tab2pg import load_xlsx, load_xls, load_csv
+from x2pg._tab2pg import load_xlsx, load_xls, load_csv
 
 
 def _zip_contents(file: str, encoding: str) -> Iterable[Tuple[IO, str]]:

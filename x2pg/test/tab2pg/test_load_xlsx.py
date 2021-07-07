@@ -2,7 +2,7 @@ import unittest
 from os.path import join
 
 import x2pg.paths as paths
-import x2pg.tab2pg.load_xlsx as load_xlsx
+import x2pg._tab2pg.load_xlsx as load_xlsx
 
 
 class TestLoadXlsx(unittest.TestCase):
