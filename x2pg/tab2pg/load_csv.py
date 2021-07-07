@@ -1,0 +1,89 @@
+import csv
+from typing import Callable, List, Union, Optional, IO, Iterable
+
+from x2pg.tab2pg.util import translate_cols, translate_col
+
+
+def _get_row(f: IO, row_num: Optional[int]) -> Optional[tuple]:
+    """Get a specific row from an open CSV file."""
+    if row_num is None:
+        return None
+
+    reader = csv.reader(f)
+    row = next(reader)
+    for _ in range(0, row_num):
+        row = next(reader)
+    f.seek(0)
+    return row
+
+
+def _count_rows(f: IO) -> int:
+    """Count the rows in an open CSV file."""
+    rows = sum(1 for line in f)
+    f.seek(0)  # reset iterator to start of file
+    return rows
+
+
+def load(file: Union[str, IO],
+         encoding: str = 'utf-8',
+         header_row: int = None,
+         skiprows: int = None,
+         skipfooter: int = None,
+         use_cols: List[Union[str, int]] = None,
+         row_mapper: Callable[[Union[list, dict]], Optional[tuple]] = None,
+         map_rows_with_headers: bool = True,
+         distinct_on: Union[str, int] = None,
+         **kwargs) -> Iterable[tuple]:
+    """
+    Import data from CSVs.
+
+    :param header_row: optional row containing header text (0-indexed - NOT like in excel).
+    :param skiprows: optional number of rows from the top to skip.
+    :param skipfooter: optional number of rows at the end to skip.
+    :param use_cols: optional list of columns - either numbers (0-indexed), or text from the names in the header row
+    :param row_mapper: optional function to be applied to each row. If a header row is suppled,
+    the function will receive a dict, otherwise a list.
+    :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
+    :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
+    """
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        if isinstance(file, str):
+            f = stack.enter_context(open(file, encoding=encoding))
+        else:
+            f = file
+
+        rows = _count_rows(f)
+        reader = csv.reader(f)
+        headers = _get_row(f, header_row)
+
+        if use_cols is None:
+            # Load all columns:
+            use_cols = list(range(0, len(_get_row(f, header_row or 0))))
+        col_idxs, header_names = translate_cols(headers, use_cols)
+
+        if distinct_on is not None:
+            distinct_on, _ = translate_col(headers, distinct_on)
+            seen = set()
+
+        end_row = rows - skipfooter if skipfooter else rows
+        skiprows = skiprows or 0
+
+        row_num = 0
+        for row in reader:
+            if skiprows <= row_num < end_row and row_num != header_row:
+                filtered = [row[i] for i in col_idxs] if use_cols else row
+                if distinct_on is not None:
+                    if row[distinct_on] in seen:
+                        continue
+                    seen.add(row[distinct_on])
+
+                if header_row is None or not map_rows_with_headers:
+                    yield row_mapper(filtered) if row_mapper else filtered
+                elif row_mapper is not None:
+                    with_names = dict(zip(header_names, filtered))
+                    yield row_mapper(with_names) if row_mapper else with_names
+                else:
+                    yield filtered
+            row_num += 1

@@ -1,0 +1,96 @@
+"""Import GIS data into postGIS using ogr2ogr"""
+from typing import Dict, Set, List, Union, Optional
+import subprocess
+import textwrap
+import shlex
+
+
+def _create_command(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]]]) -> str:
+    """Construct the ogr2ogr command from arguments"""
+    arglist = []
+    for arg, val in args.items():
+        if isinstance(val, list):
+            for v in val:
+                arglist.append((arg, v))
+        else:
+            arglist.append((arg, val))
+
+    command = shlex.split(textwrap.dedent(f"""\
+        ogr2ogr -f PostgreSQL PG:"{pg_uri}"
+        {' '.join([f'{k} {v}' for k, v in arglist])}
+        {path}
+        --config PG_USE_COPY YES
+    """).replace("\n", " "))
+    return command
+
+
+def _set_or_append(args: Dict[str, Union[str, List[str]]], key: str, val: Union[str, List[str]]) -> None:
+    if key not in args:
+        args[key] = val
+    else:
+        val = [val] if isinstance(val, str) else val
+        args[key] = [args[key]] if isinstance(args[key], str) else args[key]
+        args[key].extend(val)
+
+
+def _ogr2pg(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
+    command = _create_command(pg_uri, path, args)
+    res = subprocess.run(command, capture_output=True, text=True)
+    print(res.stdout)
+    print(res.stderr)
+
+    allowed_errs = allowed_errs or set()
+    if ('ERROR 1: COPY statement failed' in res.stderr or res.returncode != 0) and res.stderr not in allowed_errs:
+        raise ValueError(f"command: {' '.join(command)}\n"
+                         f"stderr: {res.stderr}")
+
+
+def ogr2pg(pg_uri: str,
+           file_path: str,
+           table: str,
+           geom_type: str,
+           sql: str = None,
+           geom_col: str = 'geom_4326',
+           source_srs: Optional[str] = 'EPSG:27700',
+           target_srs: Optional[str] = 'EPSG:4326',
+           gzipped: bool = False,
+           append: bool = True,
+           transaction_rows: int = 65536,
+           args: Dict[str, Union[str, List[str]]] = None,
+           allowed_errs: Set = None) -> None:
+    """
+    Wrapper for the command-line GDAL program ogr2ogr, which assumes
+    data is being loaded into postGIS, with named arguments for most common
+    flags and defaults for most common flag values.
+
+    If `source_srs` or `target_srs` is None, ogr2ogr will attempt to detect it.
+
+    See:
+        * ogr2ogr docs: https://gdal.org/programs/ogr2ogr.html#ogr2ogr
+        * postgis driver docs: https://gdal.org/drivers/vector/pg.html
+        * gdal virtual filesystems docs: https://gdal.org/user/virtual_file_systems.html#virtual-file-systems
+    """
+    args = args or {}
+    args['-nln'] = table
+    args['-nlt'] = geom_type
+    args['-gt'] = str(transaction_rows)
+    _set_or_append(args, '-lco', f'GEOMETRY_NAME={geom_col}')
+
+    if source_srs:
+        args['-s_srs'] = source_srs
+    if target_srs:
+        args['-t_srs'] = target_srs
+    if sql:
+        args['-sql'] = f'"{sql}"'
+
+    if gzipped:
+        args['--config CPL_VSIL_GZIP_WRITE_PROPERTIES'] = 'NO'
+        file_path = f'/vsigzip/{file_path}'
+
+    if append:
+        args['-append'] = ""
+        args['-update'] = ""
+    else:
+        args['-overwrite'] = ""
+
+    _ogr2pg(pg_uri, file_path, args, allowed_errs=allowed_errs)

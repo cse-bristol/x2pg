@@ -1,0 +1,57 @@
+import unittest
+from typing import List
+
+from x2pg.tab2pg import util
+
+
+def _parameterised_test(mapping: List[tuple], fn):
+    for tup in mapping:
+        expected = tup[-1]
+        actual = fn(*tup[:-1])
+        assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
+
+
+class TestUtil(unittest.TestCase):
+
+    def test_excel_col_indexing(self):
+        _parameterised_test([
+            ("A", 0),
+            ("C", 2),
+            ("Z", 25),
+            ("AA", 26),
+            ("AZ", 51),
+            ("BZ", 77),
+            ("ZZ", 701),
+            ("AAA", 702),
+        ],
+        util.excel_col)
+
+    def test_excel_range_indexing(self):
+        _parameterised_test([
+            ("A:A", slice(0, 1)),
+            ("A:C", slice(0, 3)),
+            ("C:Z", slice(2, 26)),
+            ("AA:AZ", slice(26, 52)),
+            ("AZ:BZ", slice(51, 78)),
+            ("A:ZZ", slice(0, 702)),
+            ("ZZ:A", slice(701, None, -1)),
+            ("ZZ:B", slice(701, 0, -1)),
+        ],
+        util.excel_slice)
+
+    def test_postcode_fixing(self):
+        _parameterised_test([
+            ("AA9A9AA", "AA9A 9AA"),
+            ("A9A9AA", "A9A 9AA"),
+            ("A99AA", "A9 9AA"),
+            ("A999AA", "A99 9AA"),
+            ("AA99AA", "AA9 9AA"),
+            ("AA999AA", "AA99 9AA"),
+            (" AA999AA ", "AA99 9AA"),
+            # The only currently-valid postcode where the first half is all alphabetical:
+            ("GIR 0AA", "GIR 0AA"),
+            ("GIR0AA", "GIR 0AA"),
+            ("AAA", None),
+            ("AAA AAA", None),
+            ("11A A11", None),
+        ], util.fix_postcode)

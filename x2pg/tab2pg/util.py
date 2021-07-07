@@ -1,0 +1,153 @@
+import re
+from typing import Tuple, List, Optional, Union
+
+
+def is_excel_col(col: str) -> bool:
+    return re.match("^[A-Z]{1,3}$", str(col)) is not None
+
+
+def excel_col(col: str, error_if_invalid: bool = True) -> Optional[int]:
+    """
+    Convert excel column key to 0-indexed number.
+    Example: 'C' -> 2
+    """
+    if not is_excel_col(col):
+        if error_if_invalid:
+            raise ValueError(f"Invalid excel column key: {col}")
+        return None
+    val = 0
+    for letter in col:
+        val *= 26
+        letter_idx = (ord(letter) - ord('A')) + 1
+        val += letter_idx
+
+    if error_if_invalid:
+        return val - 1
+    else:
+        return val - 1
+
+
+def excel_slice(r: str, error_if_invalid: bool = True) -> Optional[slice]:
+    """
+    Convert an excel column range such as 'A:N' to a slice usable
+    with python lists or tuples. Python slices are half-open ranges,
+    whereas excel ranges are inclusive, so the upper end of the range
+    has 1 added to it, to make them behave like excel ranges.
+    """
+    cols = r.split(":")
+    if len(cols) != 2:
+        if error_if_invalid:
+            raise ValueError(f"Invalid excel column range: {r}")
+        return None
+    idx1 = excel_col(cols[0], error_if_invalid=error_if_invalid)
+    idx2 = excel_col(cols[1], error_if_invalid=error_if_invalid)
+    if not error_if_invalid and (idx1 is None or idx2 is None):
+        return None
+    if idx1 <= idx2:
+        return slice(idx1, idx2 + 1)
+    else:
+        return slice(idx1, idx2 - 1 if idx2 != 0 else None, -1)
+
+
+def excel_range(r: str, error_if_invalid: bool = True) -> Optional[range]:
+    """
+    Convert an excel column range such as 'A:N' to a python range.
+    Python ranges are half-open ranges, whereas excel ranges are
+    inclusive, so the upper end of the range has 1 added to it,
+    to make them behave like excel ranges.
+    """
+    s = excel_slice(r, error_if_invalid=error_if_invalid)
+    return range(s.start, s.stop, s.step) if s else None
+
+
+def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
+    """
+    Convert postcodes into the same format as used in onspd.postcode_7_or_8.
+
+    If they're just plain wrong, return None.
+    """
+    if postcode is None or len(postcode) < 5:
+        if log_errors:
+            print(f"Invalid postcode {postcode}")
+        return None
+
+    postcode = postcode.strip().upper()
+
+    # Add space if missing - the space is always before the last 3 characters
+    # in valid postcodes:
+    if postcode[-4] != ' ':
+        postcode = postcode[:-3] + ' ' + postcode[-3:]
+
+    if re.match('^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$', postcode) is None:
+        if log_errors:
+            print(f"Invalid postcode '{postcode}'")
+        return None
+
+    return postcode
+
+
+def translate_col(headers: Optional[List[str]],
+                  col: Union[str, int]) -> Tuple[int, str]:
+    idxs, names = translate_cols(headers, [col])
+    return idxs[0], names[0]
+
+
+def translate_cols(headers: Optional[List[str]],
+                   cols: List[Union[str, int]]) -> Tuple[List[int], List[str]]:
+    """
+    Translate the `use_cols` format into a list of 0-based indexes and a list of
+    column names. It can take a mixture of indices, column header names (if a headers
+    list is provided), and excel column keys.
+
+    :param headers: optionally, a list of column headers. If not provided, columns
+    must be referenced by index (0-based) or excel column name ('A', 'B'...)
+    :param cols: a mixture of indices, column header names (if a headers
+    list is provided), and excel column keys.
+
+    :return: a list of 0-based column indexes and a list of column names from the
+    headers input.
+    """
+    if headers is None:
+        # No header row specified and cols are indexes, just use them:
+        idxs = []
+        names = []
+        for col in cols:
+            if isinstance(col, str):
+                index = excel_col(col, error_if_invalid=False)
+                if index is None:
+                    raise ValueError(
+                        f"No header row specified but columns specified by name "
+                        f"('{col}'): use 0-based indexes or excel-style column keys "
+                        f"instead if not specifying header row.")
+                idxs.append(index)
+                names.append(col)
+            else:
+                idxs.append(col)
+                names.append(str(col))
+        return idxs, names
+
+    header_lookup = {name: i for i, name in enumerate(headers)}
+
+    idxs = []
+    names = []
+    for name_or_idx in cols:
+        if isinstance(name_or_idx, str):
+            if name_or_idx not in header_lookup:
+                index = excel_col(name_or_idx, error_if_invalid=False)
+                if index is None:
+                    raise ValueError(f"No column named '{name_or_idx}' found in header row - "
+                                     f"contained only ({headers})")
+                idxs.append(index)
+                names.append(headers[index])
+            else:
+                index = header_lookup[name_or_idx]
+                idxs.append(index)
+                names.append(name_or_idx)
+        elif isinstance(name_or_idx, int):
+            idxs.append(name_or_idx)
+            name = headers[name_or_idx]
+            names.append(headers[name_or_idx] if name != '' else str(name_or_idx))
+        else:
+            raise ValueError(f"Column type not str or int: {name_or_idx} was {type(name_or_idx)}")
+
+    return idxs, names

@@ -1,0 +1,44 @@
+import unittest
+from typing import List, Dict, Union
+
+from x2pg.ogr2ogr import _create_command, _set_or_append
+
+
+def _parameterised_test(mapping: List[tuple], fn):
+    for tup in mapping:
+        expected = tup[-1]
+        actual = fn(*tup[:-1])
+        assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
+
+
+def set_or_append_wrapper(args: Dict[str, Union[str, List[str]]], key: str, val: Union[str, List[str]]):
+    _set_or_append(args, key, val)
+    return args
+
+
+class Ogr2ogrTestCase(unittest.TestCase):
+
+    def test_create_command(self):
+        _parameterised_test([
+            ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
+             {},
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+              '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+            ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
+             {"-lco": "GEOMETRY_NAME=geom_4326"},
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+              '-lco', 'GEOMETRY_NAME=geom_4326', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+            ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
+             {"-lco": ["GEOMETRY_NAME=geom_4326", "precision=NO"]},
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+              '-lco', 'GEOMETRY_NAME=geom_4326', '-lco', 'precision=NO', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+        ], _create_command)
+
+    def test_set_or_append(self):
+        _parameterised_test([
+            ({}, "k", "v", {"k": "v"}),
+            ({"k2": "v"}, "k", "v", {"k2": "v", "k": "v"}),
+            ({"k": "v1"}, "k", "v2", {"k": ["v1", "v2"]}),
+            ({"k": ["v1"]}, "k", "v2", {"k": ["v1", "v2"]}),
+            ({"k": ["v1"]}, "k", ["v2"], {"k": ["v1", "v2"]}),
+        ], set_or_append_wrapper)

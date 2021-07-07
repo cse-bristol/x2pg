@@ -1,0 +1,132 @@
+"""Import tabular data to postgres."""
+import csv
+import logging
+import os
+import time
+import zipfile
+from io import TextIOWrapper, BytesIO
+from os.path import join
+from typing import List, Union, Callable, Optional, Iterable, IO, Tuple
+
+from psycopg2.sql import SQL
+
+from x2pg import db
+from x2pg.tab2pg import load_xlsx, load_xls, load_csv
+
+
+def _zip_contents(file: str, encoding: str) -> Iterable[Tuple[IO, str]]:
+    with zipfile.ZipFile(file) as z:
+        for zipped_file_name in z.namelist():
+            _, ext = os.path.splitext(zipped_file_name)
+            if ext not in ('.csv', '.xls', '.xlsx'):
+                continue
+            with z.open(zipped_file_name) as f:
+                if ext == '.csv':
+                    yield TextIOWrapper(f, encoding), zipped_file_name
+                else:
+                    yield f, zipped_file_name
+
+
+def _files(files: Union[str, List[str]], encoding: str) -> Iterable[Tuple[IO, str]]:
+    files = [files] if isinstance(files, str) else files
+
+    expanded_files = []
+    for file in files:
+        if os.path.isdir(file):
+            dir_contents = os.listdir(file)
+            dir_contents.sort()
+            expanded_files.extend([os.path.join(file, fname) for fname in dir_contents])
+        else:
+            expanded_files.append(file)
+
+    for file in expanded_files:
+        if file.endswith(".zip"):
+            yield from _zip_contents(file, encoding)
+        else:
+            with open(file, encoding=encoding) as f:
+                yield f, os.path.basename(file)
+
+
+def tab2pg(pg_conn,
+           file: Union[str, List[str]],
+           table: str,
+           tmp_dir: str,
+           encoding: str = 'utf-8',
+           sheet: Union[str, int] = 0,
+           header_row: int = None,
+           skiprows: int = None,
+           skipfooter: int = None,
+           use_cols: List[Union[str, int]] = None,
+           row_mapper: Callable[[Union[tuple, list, dict]], Optional[tuple]] = None,
+           map_rows_with_headers: bool = True,
+           distinct_on: Union[str, int] = None,
+           sql_script: str = None,
+           sql_command: str = None,
+           append: bool = False):
+    """
+    Import data from CSVs or XLSX files.
+
+    :param pg_conn: pscyopg2 database connection.
+    :param file: file to import, or list of files, or directory containing files, or zip containing files.
+    :param sheet: name or 0-based index of XLSX sheet. Ignored for CSVs.
+    :param encoding: file encoding (for CSVs only)
+    :param header_row: optional row containing header text (0-indexed - NOT like in excel).
+    :param skiprows: optional number of rows from the top to skip.
+    :param skipfooter: optional number of rows at the end to skip.
+    :param use_cols: optional list of columns - either numbers (0-indexed), or text from the names in the header row
+    :param row_mapper: optional function to be applied to each row. If a header row is suppled,
+    the function will receive a dict, otherwise an Iterable.
+    :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
+    :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
+    :param sql_script: SQL file to run post-load.
+    :param sql_command: SQL command to run post-load.
+    :param append: if True, add rows to end of table. If false, truncate table before loading.
+    """
+    single_file = isinstance(file, str) and os.path.isfile(file)
+
+    if not append:
+        db.sql_command(pg_conn, "TRUNCATE TABLE {table}", table=SQL(table))
+
+    for file, fname in _files(file, encoding):
+        _, ext = os.path.splitext(fname)
+        if ext == '.xlsx':
+            load_fn = load_xlsx.load
+        elif ext == '.xls':
+            load_fn = load_xls.load
+        elif ext == '.csv':
+            load_fn = load_csv.load
+        elif single_file:
+            raise ValueError(f"Cannot handle files of type {ext} (file {fname})")
+        else:
+            logging.info(f"Skipping {fname}, cannot handle type {ext}")
+            continue
+
+        start_time = time.time()
+        os.makedirs(tmp_dir, exist_ok=True)
+        temp_tsv = join(tmp_dir, f"{start_time}.tsv")
+        with open(temp_tsv, "w") as out:
+            tsv_writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+            for row in load_fn(file=file,
+                               table=table,
+                               encoding=encoding,
+                               sheet=sheet,
+                               header_row=header_row,
+                               skiprows=skiprows,
+                               skipfooter=skipfooter,
+                               use_cols=use_cols,
+                               row_mapper=row_mapper,
+                               map_rows_with_headers=map_rows_with_headers,
+                               distinct_on=distinct_on):
+                if row is not None:
+                    tsv_writer.writerow(row)
+
+        db.copy_tsv(pg_conn, temp_tsv, table)
+
+        if sql_script is not None:
+            db.sql_script(pg_conn, sql_script)
+        if sql_command is not None:
+            db.sql_command(pg_conn, sql_command)
+
+        os.remove(temp_tsv)
+
+        logging.info(f"loaded : {fname} : {table} : {round(time.time() - start_time, 2)} s")
