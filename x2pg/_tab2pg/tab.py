@@ -85,6 +85,7 @@ def tab2pg(pg_conn,
     :param append: if True, add rows to end of table. If false, truncate table before loading.
     """
     single_file = isinstance(file, str) and os.path.isfile(file)
+    os.makedirs(tmp_dir, exist_ok=True)
 
     if not append:
         db.sql_command(pg_conn, "TRUNCATE TABLE {table}", table=SQL(table))
@@ -107,7 +108,7 @@ def tab2pg(pg_conn,
         os.makedirs(tmp_dir, exist_ok=True)
         temp_tsv = join(tmp_dir, f"{start_time}.tsv")
         with open(temp_tsv, "w") as out:
-            tsv_writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+            tsv_writer = csv.writer(out, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE)
             for row in load_fn(file=file,
                                table=table,
                                encoding=encoding,

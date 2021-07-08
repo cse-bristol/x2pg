@@ -1,4 +1,6 @@
 import csv
+import sys
+from contextlib import ExitStack
 from typing import Callable, List, Union, Optional, IO, Iterable
 
 from x2pg._tab2pg.util import translate_cols, translate_col
@@ -46,15 +48,17 @@ def load(file: Union[str, IO],
     :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     """
-    from contextlib import ExitStack
-
+    # If file is a path, open it; if it is an IO object, just use it as-is.
+    # ExitStack is a weird python workaround for `with` statements being statements
+    # rather than expressions...
     with ExitStack() as stack:
         if isinstance(file, str):
             f = stack.enter_context(open(file, encoding=encoding))
         else:
             f = file
 
-        rows = _count_rows(f)
+        if skipfooter is not None:
+            rows = _count_rows(f)
         reader = csv.reader(f)
         headers = _get_row(f, header_row)
 
@@ -67,7 +71,7 @@ def load(file: Union[str, IO],
             distinct_on, _ = translate_col(headers, distinct_on)
             seen = set()
 
-        end_row = rows - skipfooter if skipfooter else rows
+        end_row = rows - skipfooter if skipfooter else sys.maxsize
         skiprows = skiprows or 0
 
         row_num = 0
