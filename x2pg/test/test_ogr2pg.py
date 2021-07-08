@@ -22,15 +22,15 @@ class Ogr2ogrTestCase(unittest.TestCase):
         _parameterised_test([
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
               '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {"-lco": "GEOMETRY_NAME=geom_4326"},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
               '-lco', 'GEOMETRY_NAME=geom_4326', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {"-lco": ["GEOMETRY_NAME=geom_4326", "precision=NO"]},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion',
+             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
               '-lco', 'GEOMETRY_NAME=geom_4326', '-lco', 'precision=NO', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
         ], _create_command)
 
@@ -42,7 +42,6 @@ class Ogr2ogrTestCase(unittest.TestCase):
             ({"k": ["v1"]}, "k", "v2", {"k": ["v1", "v2"]}),
             ({"k": ["v1"]}, "k", ["v2"], {"k": ["v1", "v2"]}),
         ], set_or_append_wrapper)
-
 
     def test_fix_pg_uri_application_name(self):
         _parameterised_test([

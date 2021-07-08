@@ -60,7 +60,7 @@ def _fix_pg_uri_application_name(pg_uri: str) -> str:
         return parsed._replace(query=f'{parsed.query}&application_name=x2pg').geturl()
 
 
-def _ogr2pg(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
+def ogr2pg_raw(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
     command = _create_command(db_config, path, args)
     res = subprocess.run(command, capture_output=True, text=True)
     print(res.stdout)
@@ -120,4 +120,4 @@ def ogr2pg(db_config: Union[dict, str],
     else:
         args['-overwrite'] = ""
 
-    _ogr2pg(db_config, file_path, args, allowed_errs=allowed_errs)
+    ogr2pg_raw(db_config, file_path, args, allowed_errs=allowed_errs)
