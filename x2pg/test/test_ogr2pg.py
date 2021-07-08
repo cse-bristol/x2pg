@@ -1,7 +1,7 @@
 import unittest
 from typing import List, Dict, Union
 
-from x2pg._ogr2pg import _create_command, _set_or_append
+from x2pg._ogr2pg import _create_command, _set_or_append, _fix_pg_uri_application_name
 
 
 def _parameterised_test(mapping: List[tuple], fn):
@@ -42,3 +42,18 @@ class Ogr2ogrTestCase(unittest.TestCase):
             ({"k": ["v1"]}, "k", "v2", {"k": ["v1", "v2"]}),
             ({"k": ["v1"]}, "k", ["v2"], {"k": ["v1", "v2"]}),
         ], set_or_append_wrapper)
+
+
+    def test_fix_pg_uri_application_name(self):
+        _parameterised_test([
+            ('postgresql://albion_ddl@localhost:5432/albion?application_name=name',
+             'postgresql://albion_ddl@localhost:5432/albion?application_name=name'),
+            ('host=localhost port=5432 dbname=albion connect_timeout=10',
+             'host=localhost port=5432 dbname=albion connect_timeout=10 application_name=x2pg'),
+            ('host=localhost port=5432 dbname=albion connect_timeout=10 application_name=name',
+             'host=localhost port=5432 dbname=albion connect_timeout=10 application_name=name'),
+            ('postgresql://albion_ddl@localhost:5432/albion',
+             'postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg'),
+            ('postgresql://albion_ddl@localhost:5432/albion?a=b',
+             'postgresql://albion_ddl@localhost:5432/albion?a=b&application_name=x2pg'),
+        ], _fix_pg_uri_application_name)

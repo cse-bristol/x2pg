@@ -2,12 +2,13 @@
 with (import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.09.tar.gz") {});
 
 stdenv.mkDerivation rec {
-  name = "vulnerability-mapper";
+  name = "x2pg";
   env = buildEnv {name = name; paths = buildInputs;};
   buildInputs = [
     python38Full
     python38Packages.psycopg2 # 2.8.5
     python38Packages.openpyxl # 3.0.5
+    python38Packages.gdal # 3.1.2
   ];
 
   builder = builtins.toFile "builder.sh" ''

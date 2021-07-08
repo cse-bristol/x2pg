@@ -3,6 +3,7 @@ from typing import Dict, Set, List, Union, Optional
 import subprocess
 import textwrap
 import shlex
+from urllib.parse import urlparse
 
 
 def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]]) -> str:
@@ -18,7 +19,7 @@ def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Unio
     if isinstance(db_config, dict):
         pg_uri = ' '.join([f"{k}='{v}'" for k, v in db_config.items()])
     else:
-        pg_uri = db_config
+        pg_uri = _fix_pg_uri_application_name(db_config)
 
     command = shlex.split(textwrap.dedent(f"""\
         ogr2ogr -f PostgreSQL PG:"{pg_uri}"
@@ -36,6 +37,27 @@ def _set_or_append(args: Dict[str, Union[str, List[str]]], key: str, val: Union[
         val = [val] if isinstance(val, str) else val
         args[key] = [args[key]] if isinstance(args[key], str) else args[key]
         args[key].extend(val)
+
+
+def _fix_pg_uri_application_name(pg_uri: str) -> str:
+    """
+    Some versions of ogr2ogr attempt to add an 'application name' parameter
+    to the connection string, assuming it is the 'key=value' form of postgres
+    connection string. This mangles any URI-form connection strings which do not
+    contain the text 'application_name'.
+    """
+    if 'application_name' in pg_uri:
+        return pg_uri
+
+    parsed = urlparse(pg_uri)
+    if parsed.scheme == '':
+        # Not a URI, probably the 'key=value' form of PG connection string:
+        return pg_uri + ' ' + 'application_name=x2pg'
+
+    if len(parsed.query) == 0:
+        return parsed._replace(query='application_name=x2pg').geturl()
+    else:
+        return parsed._replace(query=f'{parsed.query}&application_name=x2pg').geturl()
 
 
 def _ogr2pg(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:

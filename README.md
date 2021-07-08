@@ -12,14 +12,12 @@ In nix definition:
         name = "x2pg";
         version = "0.0.1";
         
-        src = pkgs.fetchFromGitHub {
-            owner = "cse-bristol";
-            repo = "${name}";
-            rev = "${version}";
-            sha256 = "1ibrwal80z27c2mh9hx85idmzilx6cpcmgc15z3lyz57bz0krigb";
+        src = builtins.fetchGit {
+            url = "git@github.com:cse-bristol/${name}.git";
+            ref = "${version}";
         };
-        
-        propagatedBuildInputs = [ psycopg2 gdal ];
+    
+        propagatedBuildInputs = [ psycopg2 openpyxl gdal ];
         
         meta = {
             homepage = "https://github.com/cse-bristol/x2pg";
@@ -28,6 +26,7 @@ In nix definition:
     };
     in { } # Whatever you want here
 ```
+(Because this fetches from a private repo, you will need your ssh key registered with git from wherever you run this)
 
 In requirements.txt:
 ```
