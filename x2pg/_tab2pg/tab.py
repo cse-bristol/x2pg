@@ -70,12 +70,14 @@ def tab2pg(pg_conn,
     :param file: file to import, or list of files, or directory containing files, or zip containing files.
     :param sheet: name or 0-based index of XLSX sheet. Ignored for CSVs.
     :param encoding: file encoding (for CSVs only)
-    :param header_row: optional row containing header text (0-indexed - NOT like in excel).
+    :param header_row: optional row containing header text (0-indexed - NOT like in excel). This ignores `skiprows`.
     :param skiprows: optional number of rows from the top to skip.
     :param skipfooter: optional number of rows at the end to skip.
     :param use_cols: optional list of columns - either numbers (0-indexed), or text from the names in the header row
     :param row_mapper: optional function to be applied to each row. If a header row is suppled,
-    the function will receive a dict, otherwise an Iterable.
+    the function will receive a dict, otherwise an Iterable (tuple for CSVs and list for XLSX). For CSVs, all fields
+    are strings, whereas for excel files if the cell is a number in the underlying file, it will come through
+    as a number.
     :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     :param sql_script: SQL file to run post-load.

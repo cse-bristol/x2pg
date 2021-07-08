@@ -105,3 +105,13 @@ class TestLoadXlsx(unittest.TestCase):
                 header_row=0
             ))
             assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
+
+    def test_ignore_unrecognised_kwargs(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test1.xlsx"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            encoding="blah"
+        ))
+        assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"

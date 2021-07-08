@@ -1,0 +1,62 @@
+# x2pg
+
+Import various things (x) to postgres or postGIS (pg): x2pg
+
+Currently includes python functions for importing CSV files, XLSX files, and any GIS format that [ogr2ogr](https://gdal.org/programs/ogr2ogr.html#ogr2ogr) can handle.
+
+## Importing
+
+In nix definition:
+```nix
+    let x2pg = with python3Packages; buildPythonPackage rec {
+        name = "x2pg";
+        version = "0.0.1";
+        
+        src = pkgs.fetchFromGitHub {
+            owner = "cse-bristol";
+            repo = "${name}";
+            rev = "${version}";
+            sha256 = "1ibrwal80z27c2mh9hx85idmzilx6cpcmgc15z3lyz57bz0krigb";
+        };
+        
+        propagatedBuildInputs = [ psycopg2 gdal ];
+        
+        meta = {
+            homepage = "https://github.com/cse-bristol/x2pg";
+            description = "Import tabular and geospatial data to postgres";
+        };
+    };
+    in { } # Whatever you want here
+```
+
+In requirements.txt:
+```
+git+git://github.com/cse-bristol/x2pg@0.0.1#egg=x2pg
+```
+
+## Usage
+
+```python
+from x2pg import ogr2pg, tab2pg, db
+
+pg_conn = db.connect("connection string or dict")
+
+# Load an XLSX or CSV file to postgres - see function docstring for more params and guidance
+tab2pg(pg_conn,
+       file="some/file/path.xlsx",
+       table="destination_table",
+       tmp_dir="/tmp",
+       skiprows=2,
+       skipfooter=3,
+       header_row=1,
+       use_cols=[0, "A", "A header"])
+
+# Load a geopackage to postgres - see function docstring for more params and guidance
+ogr2pg(db_config="connection string or dict",
+       file_path="some/gis/file.gpkg",
+       sql=f"SELECT * FROM layer_name WHERE x = 1",
+       source_srs="EPSG:27700",
+       table=f"destination_table",
+       geom_type="MULTIPOLYGON",
+       append=False)
+```

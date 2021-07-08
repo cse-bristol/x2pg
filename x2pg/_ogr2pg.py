@@ -5,7 +5,7 @@ import textwrap
 import shlex
 
 
-def _create_command(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]]]) -> str:
+def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]]) -> str:
     """Construct the ogr2ogr command from arguments"""
     arglist = []
     for arg, val in args.items():
@@ -14,6 +14,11 @@ def _create_command(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]
                 arglist.append((arg, v))
         else:
             arglist.append((arg, val))
+
+    if isinstance(db_config, dict):
+        pg_uri = ' '.join([f"{k}='{v}'" for k, v in db_config.items()])
+    else:
+        pg_uri = db_config
 
     command = shlex.split(textwrap.dedent(f"""\
         ogr2ogr -f PostgreSQL PG:"{pg_uri}"
@@ -33,8 +38,8 @@ def _set_or_append(args: Dict[str, Union[str, List[str]]], key: str, val: Union[
         args[key].extend(val)
 
 
-def _ogr2pg(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
-    command = _create_command(pg_uri, path, args)
+def _ogr2pg(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
+    command = _create_command(db_config, path, args)
     res = subprocess.run(command, capture_output=True, text=True)
     print(res.stdout)
     print(res.stderr)
@@ -45,13 +50,13 @@ def _ogr2pg(pg_uri: str, path: str, args: Dict[str, Union[str, List[str]]], allo
                          f"stderr: {res.stderr}")
 
 
-def ogr2pg(pg_uri: str,
+def ogr2pg(db_config: Union[dict, str],
            file_path: str,
            table: str,
            geom_type: str,
            sql: str = None,
            geom_col: str = 'geom_4326',
-           source_srs: Optional[str] = 'EPSG:27700',
+           source_srs: Optional[str] = None,
            target_srs: Optional[str] = 'EPSG:4326',
            gzipped: bool = False,
            append: bool = True,
@@ -93,4 +98,4 @@ def ogr2pg(pg_uri: str,
     else:
         args['-overwrite'] = ""
 
-    _ogr2pg(pg_uri, file_path, args, allowed_errs=allowed_errs)
+    _ogr2pg(db_config, file_path, args, allowed_errs=allowed_errs)
