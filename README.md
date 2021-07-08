@@ -8,23 +8,35 @@ Currently includes python functions for importing CSV files, XLSX files, and any
 
 In nix definition:
 ```nix
-    let x2pg = with python3Packages; buildPythonPackage rec {
-        name = "x2pg";
-        version = "0.0.1";
-        
-        src = builtins.fetchGit {
-            url = "git@github.com:cse-bristol/${name}.git";
-            ref = "${version}";
-        };
-    
-        propagatedBuildInputs = [ psycopg2 openpyxl gdal ];
-        
-        meta = {
-            homepage = "https://github.com/cse-bristol/x2pg";
-            description = "Import tabular and geospatial data to postgres";
-        };
+let x2pg = python3Packages: with python3Packages; buildPythonPackage rec {
+    name = "x2pg";
+    version = "0.0.2";
+
+    src = builtins.fetchGit {
+        url = "git@github.com:cse-bristol/${name}.git";
+        ref = "${version}";
     };
-    in { } # Whatever you want here
+
+    propagatedBuildInputs = [ psycopg2 openpyxl gdal ];
+
+    meta = {
+        homepage = "https://github.com/cse-bristol/${name}";
+        description = "Import tabular and geospatial data to postgres";
+    };
+};
+in
+stdenv.mkDerivation rec {
+    buildInputs = [
+        (python37.withPackages (pps: with pps; [
+            # ... Any other python packages you want
+            (x2pg pps) # note the brackets - `x2pg` here is a function that, 
+                       # given a python3Packages object, produces the x2pg python package
+        ]))
+    ];
+    
+    # ... Other features of the derivation
+}
+
 ```
 (Because this fetches from a private repo, you will need your ssh key registered with git from wherever you run this)
 

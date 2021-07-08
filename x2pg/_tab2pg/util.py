@@ -1,3 +1,4 @@
+import logging
 import re
 from typing import Tuple, List, Optional, Union
 
@@ -68,7 +69,7 @@ def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
     """
     if postcode is None or len(postcode) < 5:
         if log_errors:
-            print(f"Invalid postcode {postcode}")
+            logging.warning(f"Invalid postcode {postcode}")
         return None
 
     postcode = postcode.strip().upper()
@@ -80,7 +81,7 @@ def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
 
     if re.match('^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$', postcode) is None:
         if log_errors:
-            print(f"Invalid postcode '{postcode}'")
+            logging.warning(f"Invalid postcode '{postcode}'")
         return None
 
     return postcode
