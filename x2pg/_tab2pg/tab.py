@@ -1,10 +1,9 @@
 """Import tabular data to postgres."""
-import csv
 import logging
 import os
 import time
 import zipfile
-from io import TextIOWrapper, BytesIO
+from io import TextIOWrapper
 from os.path import join
 from typing import List, Union, Callable, Optional, Iterable, IO, Tuple
 
@@ -107,8 +106,7 @@ def tab2pg(pg_conn,
         start_time = time.time()
         os.makedirs(tmp_dir, exist_ok=True)
         temp_tsv = join(tmp_dir, f"{start_time}.tsv")
-        with open(temp_tsv, "w") as out:
-            tsv_writer = csv.writer(out, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE)
+        with open(temp_tsv, "w", encoding="utf-8") as out:
             for row in load_fn(file=file,
                                table=table,
                                encoding=encoding,
@@ -121,15 +119,15 @@ def tab2pg(pg_conn,
                                map_rows_with_headers=map_rows_with_headers,
                                distinct_on=distinct_on):
                 if row is not None:
-                    tsv_writer.writerow(row)
+                    out.write('\t'.join([str(cell) for cell in row]) + '\n')
 
         db.copy_tsv(pg_conn, temp_tsv, table)
-
-        if sql_script is not None:
-            db.sql_script(pg_conn, sql_script)
-        if sql_command is not None:
-            db.sql_command(pg_conn, sql_command)
 
         os.remove(temp_tsv)
 
         logging.info(f"loaded : {fname} : {table} : {round(time.time() - start_time, 2)} s")
+
+    if sql_script is not None:
+        db.sql_script(pg_conn, sql_script)
+    if sql_command is not None:
+        db.sql_command(pg_conn, sql_command)

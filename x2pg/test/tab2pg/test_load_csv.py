@@ -115,3 +115,18 @@ class TestLoadCsv(unittest.TestCase):
             sheet="sheetname"
         ))
         assert rows == [["1", "2", "3"], ["4", "5", "6"]], f"{rows}"
+
+    def test_missing_cols(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test-missing-cols.csv"),
+            header_row=0,
+        ))
+        assert rows == [["1", "2", "3"], ["4", "", ""], ["5", "6", "7"]], f"{rows}"
+
+    def test_missing_cols_with_use_cols(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test-missing-cols.csv"),
+            header_row=0,
+            use_cols=["col3"]
+        ))
+        assert rows == [["3"], [""], ["7"]], f"{rows}"

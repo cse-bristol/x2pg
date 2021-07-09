@@ -108,8 +108,9 @@ def translate_cols(headers: Optional[List[str]],
     :return: a list of 0-based column indexes and a list of column names from the
     headers input.
     """
+
+    # If no header row specified, cols should be indexes or excel column keys:
     if headers is None:
-        # No header row specified and cols are indexes, just use them:
         idxs = []
         names = []
         for col in cols:

@@ -59,13 +59,13 @@ def load(file: Union[str, IO],
 
         if skipfooter is not None:
             rows = _count_rows(f)
-        reader = csv.reader(f)
+        reader = csv.reader(line.replace("\t", "") for line in f)
         headers = _get_row(f, header_row)
 
         if use_cols is None:
             # Load all columns:
-            use_cols = list(range(0, len(_get_row(f, header_row or 0))))
-        col_idxs, header_names = translate_cols(headers, use_cols)
+            all_cols = list(range(0, len(_get_row(f, header_row or 0))))
+        col_idxs, header_names = translate_cols(headers, use_cols or all_cols)
 
         if distinct_on is not None:
             distinct_on, _ = translate_col(headers, distinct_on)
@@ -77,7 +77,11 @@ def load(file: Union[str, IO],
         row_num = 0
         for row in reader:
             if skiprows <= row_num < end_row and row_num != header_row:
-                filtered = [row[i] for i in col_idxs] if use_cols else row
+                if use_cols or len(row) != len(all_cols):
+                    filtered = [row[i] if i < len(row) else "" for i in col_idxs]
+                else:
+                    filtered = row
+
                 if distinct_on is not None:
                     if row[distinct_on] in seen:
                         continue
