@@ -4,18 +4,23 @@ Import various things (x) to postgres or postGIS (pg): x2pg
 
 Currently includes python functions for importing CSV files, XLSX files, and any GIS format that [ogr2ogr](https://gdal.org/programs/ogr2ogr.html#ogr2ogr) can handle.
 
+Used by:
+* [Albion import](https://github.com/cse-bristol/320-albion)
+
 ## Importing
 
 In nix definition:
 ```nix
 let x2pg = python3Packages: with python3Packages; buildPythonPackage rec {
     name = "x2pg";
-    version = "0.0.2";
+    version = "0.0.4";
 
     src = builtins.fetchGit {
         url = "git@github.com:cse-bristol/${name}.git";
         ref = "${version}";
     };
+    # If you want to dev x2pg locally with it as a dependency:
+    # src = /home/neil/git/x2pg;
 
     propagatedBuildInputs = [ psycopg2 openpyxl gdal ];
 
@@ -42,7 +47,7 @@ stdenv.mkDerivation rec {
 
 In requirements.txt:
 ```
-git+git://github.com/cse-bristol/x2pg@0.0.1#egg=x2pg
+git+git://github.com/cse-bristol/x2pg@0.0.4#egg=x2pg
 ```
 
 ## Usage
