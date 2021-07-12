@@ -45,10 +45,13 @@ stdenv.mkDerivation rec {
 ```
 (Because this fetches from a private repo, you will need your ssh key registered with git from wherever you run this)
 
-In requirements.txt:
+Or if using requirements.txt:
 ```
-git+git://github.com/cse-bristol/x2pg@0.0.4#egg=x2pg
+git+ssh://git@github.com/cse-bristol/x2pg.git
 ```
+(Because this fetches from a private repo, you will need your ssh key registered with git from wherever you run this)
+
+If you have trouble building `psycopg2` during the `pip install` process, for local development you can run (within your virtualenv) `pip install psycopg2-binary`  instead, and then `pip install --no-deps git+ssh://git@github.com/cse-bristol/x2pg.git`. You'll have to install the other x2pg dependencies too.
 
 ## Usage
 

@@ -7,7 +7,7 @@ with open("requirements.txt", "r") as f:
 
 setuptools.setup(
     name="x2pg",
-    version="0.0.1",
+    version="0.0.4",
     author="CSE",
     author_email="neil.justice@cse.org.uk",
     description="Import tabular and geospatial data to postgres",
