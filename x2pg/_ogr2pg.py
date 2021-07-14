@@ -77,7 +77,8 @@ def ogr2pg_raw(db_config: Union[dict, str], path: str, args: Dict[str, Union[str
         logging.info(res.stderr)
 
     fname = os.path.basename(path)
-    logging.info(f"loaded : {fname} : {args['table']} : {round(t2 - t1, 2)} s")
+    table = args['-nln'] if '-nln' in args else ''
+    logging.info(f"loaded : {fname} : {table} : {round(t2 - t1, 2)} s")
 
     allowed_errs = allowed_errs or set()
     if ('ERROR 1: COPY statement failed' in res.stderr or res.returncode != 0) and res.stderr not in allowed_errs:
