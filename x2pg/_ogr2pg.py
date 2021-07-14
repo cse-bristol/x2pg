@@ -1,5 +1,7 @@
 """Import GIS data into postGIS using ogr2ogr"""
 import logging
+import os
+import time
 from typing import Dict, Set, List, Union, Optional
 import subprocess
 import textwrap
@@ -63,9 +65,19 @@ def _fix_pg_uri_application_name(pg_uri: str) -> str:
 
 def ogr2pg_raw(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]], allowed_errs: Set = None) -> None:
     command = _create_command(db_config, path, args)
+    t1 = time.time()
     res = subprocess.run(command, capture_output=True, text=True)
-    logging.info(res.stdout)
-    logging.info(res.stderr)
+
+    t2 = time.time()
+    if len(res.stdout) > 0:
+        logging.info("ogr2ogr stdout:")
+        logging.info(res.stdout)
+    if len(res.stderr) > 0:
+        logging.info("ogr2ogr stderr:")
+        logging.info(res.stderr)
+
+    fname = os.path.basename(path)
+    logging.info(f"loaded : {fname} : {args['table']} : {round(t2 - t1, 2)} s")
 
     allowed_errs = allowed_errs or set()
     if ('ERROR 1: COPY statement failed' in res.stderr or res.returncode != 0) and res.stderr not in allowed_errs:
