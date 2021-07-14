@@ -14,7 +14,7 @@ In nix definition:
 ```nix
 let x2pg = python3Packages: with python3Packages; buildPythonPackage rec {
     name = "x2pg";
-    version = "0.0.4";
+    version = "0.0.5";
 
     src = builtins.fetchGit {
         url = "git@github.com:cse-bristol/${name}.git";
