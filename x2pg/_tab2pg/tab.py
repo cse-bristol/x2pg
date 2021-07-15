@@ -39,10 +39,14 @@ def _files(files: Union[str, List[str]], encoding: str) -> Iterable[Tuple[IO, st
             expanded_files.append(file)
 
     for file in expanded_files:
-        if file.endswith(".zip"):
+        _, ext = os.path.splitext(file)
+        if ext == ".zip":
             yield from _zip_contents(file, encoding)
-        else:
+        elif ext == ".csv":
             with open(file, encoding=encoding) as f:
+                yield f, os.path.basename(file)
+        else:
+            with open(file, mode='rb') as f:
                 yield f, os.path.basename(file)
 
 

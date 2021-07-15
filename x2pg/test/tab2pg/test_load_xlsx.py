@@ -1,7 +1,7 @@
 import unittest
 from os.path import join
 
-import x2pg.paths as paths
+from x2pg import paths, _files
 import x2pg._tab2pg.load_xlsx as load_xlsx
 
 
@@ -115,3 +115,31 @@ class TestLoadXlsx(unittest.TestCase):
             encoding="blah"
         ))
         assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
+
+    def test_with_files_generator(self):
+        count = 0
+        for file, _ in _files(join(paths.TEST_DATA_DIR, "test1.xlsx"), encoding=None):
+            rows = list(load_xlsx.load(
+                file,
+                skiprows=3,
+                skipfooter=2,
+                header_row=0,
+            ))
+            assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
+            count += 1
+        assert count == 1
+
+    def test_with_files_generator_zipped(self):
+        count = 0
+        for file, fname in _files(join(paths.TEST_DATA_DIR, "test.zip"), encoding=None):
+            if fname.endswith(".csv"):
+                continue
+            rows = list(load_xlsx.load(
+                file,
+                skiprows=3,
+                skipfooter=2,
+                header_row=0,
+            ))
+            assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
+            count += 1
+        assert count == 1
