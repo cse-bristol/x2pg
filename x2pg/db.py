@@ -17,8 +17,11 @@ def sql_command(pg_conn, command: Union[str, Composed], bindings: dict = None, r
     (https://www.psycopg.org/docs/sql.html#module-psycopg2.sql).
     """
     with pg_conn.cursor() as cursor:
-        if isinstance(command, str):
-            command = SQL(command).format(**kwargs)
+        if len(kwargs) != 0:
+            if isinstance(command, str):
+                command = SQL(command).format(**kwargs)
+            else:
+                command = command.format(**kwargs)
 
         if bindings is not None:
             cursor.execute(command, bindings)
