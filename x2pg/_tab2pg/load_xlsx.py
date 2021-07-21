@@ -1,10 +1,12 @@
 from contextlib import ExitStack
-from typing import Union, List, Optional, Callable, Iterable, IO
+from typing import Union, List, Iterable, IO
 
 from openpyxl import load_workbook
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 
-from x2pg._tab2pg.util import translate_cols, translate_col
+from x2pg._tab2pg.util import translate_cols, translate_col, \
+    seq_row_mapper_from_col_mappings, dict_row_mapper_from_col_mappings
+from x2pg._tab2pg.types import ColMappings, XlsxRowMapper
 
 
 def load(file: Union[str, IO],
@@ -13,7 +15,7 @@ def load(file: Union[str, IO],
          skiprows: int = None,
          skipfooter: int = None,
          use_cols: List[Union[str, int]] = None,
-         row_mapper: Callable[[Union[tuple, dict]], Optional[tuple]] = None,
+         row_mapper: Union[XlsxRowMapper, ColMappings] = None,
          map_rows_with_headers: bool = True,
          distinct_on: Union[str, int] = None,
          **kwargs) -> Iterable[tuple]:
@@ -25,9 +27,10 @@ def load(file: Union[str, IO],
     :param skiprows: optional number of rows from the top to skip.
     :param skipfooter: optional number of rows at the end to skip.
     :param use_cols: optional list of columns - either numbers (0-indexed), or text from the names in the header row
-    :param row_mapper: optional function to be applied to each row. If a header row is suppled,
-    the function will receive a dict, otherwise a tuple.
-    :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
+    :param row_mapper: optional function to be applied to each row. If a header row is supplied,
+    the function will receive a dict, otherwise a tuple. Can also be a dict from header name
+    or index to col mapping function.
+    :param map_rows_with_headers: If falsy, force the row mapper to be passed an Iterable, rather than a dict.
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     """
     with ExitStack() as stack:
@@ -56,6 +59,12 @@ def load(file: Union[str, IO],
         if distinct_on is not None:
             distinct_on, _ = translate_col(headers, distinct_on)
             seen = set()
+
+        if isinstance(row_mapper, dict):
+            if header_row is None or not map_rows_with_headers:
+                row_mapper = seq_row_mapper_from_col_mappings(row_mapper)
+            else:
+                row_mapper = dict_row_mapper_from_col_mappings(row_mapper)
 
         # openpyxl indexes are 1-based
         start_row = min(skiprows + 1 if skiprows else 1, header_row + 1 if header_row else 1)

@@ -63,6 +63,27 @@ class TestLoadCsv(unittest.TestCase):
         ))
         assert rows == [("11", "33"), ("44", "66")], f"{rows}"
 
+    def test_col_mappings(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test3.csv"),
+            skiprows=4,
+            skipfooter=2,
+            header_row=2,
+            row_mapper={"col1": lambda val: val + 'a',
+                        "col3": lambda val: val + 'b'}
+        ))
+        assert rows == [("1a", "2", "3b"), ("4a", "5", "6b")], f"{rows}"
+
+    def test_col_mappings_without_header(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test3.csv"),
+            skiprows=4,
+            skipfooter=2,
+            row_mapper={0: lambda val: val + 'a',
+                        2: lambda val: val + 'b'}
+        ))
+        assert rows == [("1a", "2", "3b"), ("4a", "5", "6b")], f"{rows}"
+
     def test_no_skip_no_header(self):
         rows = list(load_csv.load(
             join(paths.TEST_DATA_DIR, "test4.csv"),

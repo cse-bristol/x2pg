@@ -9,3 +9,4 @@ class ImportsTestCase(unittest.TestCase):
         from x2pg import db
         from x2pg import tabular_in_zip
         from x2pg import tabular_files
+        from x2pg import types

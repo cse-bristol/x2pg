@@ -1,9 +1,11 @@
 import csv
 import sys
 from contextlib import ExitStack
-from typing import Callable, List, Union, Optional, IO, Iterable
+from typing import List, Union, Optional, IO, Iterable
 
-from x2pg._tab2pg.util import translate_cols, translate_col
+from x2pg._tab2pg.util import translate_cols, translate_col, \
+    seq_row_mapper_from_col_mappings, dict_row_mapper_from_col_mappings
+from x2pg._tab2pg.types import ColMappings, CsvRowMapper
 
 
 def _get_row(f: IO, row_num: Optional[int]) -> Optional[tuple]:
@@ -32,7 +34,7 @@ def load(file: Union[str, IO],
          skiprows: int = None,
          skipfooter: int = None,
          use_cols: List[Union[str, int]] = None,
-         row_mapper: Callable[[Union[list, dict]], Optional[tuple]] = None,
+         row_mapper: Union[CsvRowMapper, ColMappings] = None,
          map_rows_with_headers: bool = True,
          distinct_on: Union[str, int] = None,
          **kwargs) -> Iterable[tuple]:
@@ -43,9 +45,10 @@ def load(file: Union[str, IO],
     :param skiprows: optional number of rows from the top to skip.
     :param skipfooter: optional number of rows at the end to skip.
     :param use_cols: optional list of columns - either numbers (0-indexed), or text from the names in the header row
-    :param row_mapper: optional function to be applied to each row. If a header row is suppled,
-    the function will receive a dict, otherwise a list.
-    :param map_rows_with_headers: If falsy, force the row mapper to be pased an Iterable, rather than a dict.
+    :param row_mapper: optional function to be applied to each row. If a header row is supplied,
+    the function will receive a dict, otherwise a list. Can also be a dict from header name or
+    index to col mapping function.
+    :param map_rows_with_headers: If falsy, force the row mapper to be passed an Iterable, rather than a dict.
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     """
     # If file is a path, open it; if it is an IO object, just use it as-is.
@@ -74,6 +77,12 @@ def load(file: Union[str, IO],
         end_row = rows - skipfooter if skipfooter else sys.maxsize
         skiprows = skiprows or 0
 
+        if isinstance(row_mapper, dict):
+            if header_row is None or not map_rows_with_headers:
+                row_mapper = seq_row_mapper_from_col_mappings(row_mapper)
+            else:
+                row_mapper = dict_row_mapper_from_col_mappings(row_mapper)
+
         row_num = 0
         for row in reader:
             if skiprows <= row_num < end_row and row_num != header_row:
@@ -91,7 +100,7 @@ def load(file: Union[str, IO],
                     yield row_mapper(filtered) if row_mapper else filtered
                 elif row_mapper is not None:
                     with_names = dict(zip(header_names, filtered))
-                    yield row_mapper(with_names) if row_mapper else with_names
+                    yield row_mapper(with_names)
                 else:
                     yield filtered
             row_num += 1

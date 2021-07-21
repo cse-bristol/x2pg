@@ -73,6 +73,27 @@ class TestLoadXlsx(unittest.TestCase):
         ))
         assert rows == [(2, 6), (8, 12)], f"{rows}"
 
+    def test_col_mappings(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test3.xlsx"),
+            skiprows=4,
+            skipfooter=2,
+            header_row=2,
+            row_mapper={"col1": lambda val: str(val) + 'a',
+                        "col3": lambda val: str(val) + 'b'}
+        ))
+        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
+
+    def test_col_mappings_without_header(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test3.xlsx"),
+            skiprows=4,
+            skipfooter=2,
+            row_mapper={0: lambda val: str(val) + 'a',
+                        2: lambda val: str(val) + 'b'}
+        ))
+        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
+
     def test_no_skip_no_header(self):
         rows = list(load_xlsx.load(
             join(paths.TEST_DATA_DIR, "test4.xlsx"),

@@ -2,6 +2,8 @@ import logging
 import re
 from typing import Tuple, List, Optional, Union
 
+from x2pg._tab2pg.types import ColMappingsWithHeader, ColMappingsWithoutHeader, \
+    RowMapper
 
 _IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
 _IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
@@ -160,3 +162,23 @@ def translate_cols(headers: Optional[List[str]],
             raise ValueError(f"Column type not str or int: {name_or_idx} was {type(name_or_idx)}")
 
     return idxs, names
+
+
+def dict_row_mapper_from_col_mappings(col_mappings: ColMappingsWithHeader) -> RowMapper:
+
+    def mapper(row: dict) -> Optional[tuple]:
+        return tuple(col_mappings[name](value) if name in col_mappings
+                     else value
+                     for name, value in row.items())
+
+    return mapper
+
+
+def seq_row_mapper_from_col_mappings(col_mappings: ColMappingsWithoutHeader) -> RowMapper:
+
+    def mapper(row: Union[list, tuple]) -> Optional[tuple]:
+        return tuple(col_mappings[i](value) if i in col_mappings
+                     else value
+                     for i, value in enumerate(row))
+
+    return mapper
