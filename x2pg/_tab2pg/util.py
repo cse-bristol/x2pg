@@ -3,8 +3,13 @@ import re
 from typing import Tuple, List, Optional, Union
 
 
+_IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
+_IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
+_NON_ALPHANUMERIC_OR_SPACE = re.compile("[^A-Z0-9 ]+")
+
+
 def is_excel_col(col: str) -> bool:
-    return re.match("^[A-Z]{1,3}$", str(col)) is not None
+    return _IS_EXCEL_COL.match(str(col)) is not None
 
 
 def excel_col(col: str, error_if_invalid: bool = True) -> Optional[int]:
@@ -67,21 +72,23 @@ def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
 
     If they're just plain wrong, return None.
     """
+    initial = postcode
     if postcode is None or len(postcode) < 5:
         if log_errors:
-            logging.warning(f"Invalid postcode {postcode}")
+            logging.warning(f"Invalid postcode {initial}")
         return None
 
     postcode = postcode.strip().upper()
+    postcode = _NON_ALPHANUMERIC_OR_SPACE.sub('', postcode)
 
     # Add space if missing - the space is always before the last 3 characters
     # in valid postcodes:
     if postcode[-4] != ' ':
         postcode = postcode[:-3] + ' ' + postcode[-3:]
 
-    if re.match('^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$', postcode) is None:
+    if _IS_POSTCODE.match(postcode) is None:
         if log_errors:
-            logging.warning(f"Invalid postcode '{postcode}'")
+            logging.warning(f"Invalid postcode '{initial}'")
         return None
 
     return postcode

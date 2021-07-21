@@ -23,6 +23,7 @@ class TestUtil(unittest.TestCase):
             ("BZ", 77),
             ("ZZ", 701),
             ("AAA", 702),
+            ("AAAA", False, None),
         ],
         util.excel_col)
 
@@ -36,6 +37,7 @@ class TestUtil(unittest.TestCase):
             ("A:ZZ", slice(0, 702)),
             ("ZZ:A", slice(701, None, -1)),
             ("ZZ:B", slice(701, 0, -1)),
+            ("AAA", False, None),
         ],
         util.excel_slice)
 
@@ -54,4 +56,6 @@ class TestUtil(unittest.TestCase):
             ("AAA", None),
             ("AAA AAA", None),
             ("11A A11", None),
+            ("SL3`8GH", "SL3 8GH"),
+            ("PR45BN.", "PR4 5BN"),
         ], util.fix_postcode)
