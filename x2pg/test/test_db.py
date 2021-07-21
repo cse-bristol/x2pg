@@ -6,16 +6,16 @@ from psycopg2.sql import SQL, Literal
 from x2pg import db
 
 
-def _parameterised_test(mapping: List[dict], fn):
-    for test in mapping:
-        expected = test.get('expected', None)
-        if 'expected' in test:
-            del test['expected']
-        actual = fn(**test)
-        assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
-
-
 class DbTest(unittest.TestCase):
+
+    def _parameterised_test(self, mapping: List[dict], fn):
+        for test in mapping:
+            with self.subTest():
+                expected = test.get('expected', None)
+                if 'expected' in test:
+                    del test['expected']
+                actual = fn(**test)
+                assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
 
     def setUp(self) -> None:
         try:
@@ -31,7 +31,7 @@ class DbTest(unittest.TestCase):
         base = {"pg_conn": self.pg_conn,
                 "result_extractor": lambda res: res[0][0]}
 
-        _parameterised_test([
+        self._parameterised_test([
             dict(command="SELECT '{not_binding}'", expected='{not_binding}', **base),
             dict(command=SQL("SELECT '{not_binding}'"), expected="{not_binding}", **base),
             dict(command="SELECT {binding}", binding=Literal("bound"), expected="bound", **base),
@@ -45,7 +45,7 @@ class DbTest(unittest.TestCase):
         base = {"pg_conn": self.pg_conn,
                 "result_extractor": lambda res: res[0][0]}
 
-        _parameterised_test([
+        self._parameterised_test([
             dict(command="SELECT '%(not_binding)s'", expected='%(not_binding)s', **base),
             dict(command=SQL("SELECT '%(not_binding)s'"), expected='%(not_binding)s', **base),
             dict(command="SELECT 5 % 2", expected=1, **base),

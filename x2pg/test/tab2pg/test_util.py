@@ -4,17 +4,17 @@ from typing import List
 from x2pg._tab2pg import util
 
 
-def _parameterised_test(mapping: List[tuple], fn):
-    for tup in mapping:
-        expected = tup[-1]
-        actual = fn(*tup[:-1])
-        assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
-
-
 class TestUtil(unittest.TestCase):
 
+    def _parameterised_test(self, mapping: List[tuple], fn):
+        for tup in mapping:
+            with self.subTest():
+                expected = tup[-1]
+                actual = fn(*tup[:-1])
+                assert expected == actual, f"\nExpected: {expected}\nActual  : {actual}"
+
     def test_excel_col_indexing(self):
-        _parameterised_test([
+        self._parameterised_test([
             ("A", 0),
             ("C", 2),
             ("Z", 25),
@@ -28,7 +28,7 @@ class TestUtil(unittest.TestCase):
         util.excel_col)
 
     def test_excel_range_indexing(self):
-        _parameterised_test([
+        self._parameterised_test([
             ("A:A", slice(0, 1)),
             ("A:C", slice(0, 3)),
             ("C:Z", slice(2, 26)),
@@ -42,7 +42,7 @@ class TestUtil(unittest.TestCase):
         util.excel_slice)
 
     def test_postcode_fixing(self):
-        _parameterised_test([
+        self._parameterised_test([
             ("AA9A9AA", "AA9A 9AA"),
             ("A9A9AA", "A9A 9AA"),
             ("A99AA", "A9 9AA"),
