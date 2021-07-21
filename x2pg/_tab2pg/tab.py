@@ -13,7 +13,16 @@ from x2pg import db
 from x2pg._tab2pg import load_xlsx, load_xls, load_csv
 
 
-def _zip_contents(file: str, encoding: str) -> Iterable[Tuple[IO, str]]:
+def tabular_in_zip(file: str, encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
+    """
+    Generator function: yields a tuple of a readable object and the filename
+    for each tabular data file (csv, xls, xlsx) in a zip.
+
+    Files are opened within a `with` statement and so do not need closing.
+
+    csv files are opened in the given encoding; xlsx and xls files are opened
+    in binary mode.
+    """
     with zipfile.ZipFile(file) as z:
         for zipped_file_name in z.namelist():
             _, ext = os.path.splitext(zipped_file_name)
@@ -26,7 +35,19 @@ def _zip_contents(file: str, encoding: str) -> Iterable[Tuple[IO, str]]:
                     yield f, zipped_file_name
 
 
-def _files(files: Union[str, List[str]], encoding: str) -> Iterable[Tuple[IO, str]]:
+def tabular_files(files: Union[str, List[str]],
+                  encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
+    """
+    Generator function: yields a tuple of a readable object and the filename
+    for each tabular data file (csv, xls, xlsx) in the `files` argument.
+
+    Files are opened within a `with` statement and so do not need closing.
+
+    Directories are entered but not recursively. Zip files are entered.
+
+    csv files are opened in the given encoding; xlsx and xls files are opened
+    in binary mode.
+    """
     files = [files] if isinstance(files, str) else files
 
     expanded_files = []
@@ -41,7 +62,7 @@ def _files(files: Union[str, List[str]], encoding: str) -> Iterable[Tuple[IO, st
     for file in expanded_files:
         _, ext = os.path.splitext(file)
         if ext == ".zip":
-            yield from _zip_contents(file, encoding)
+            yield from tabular_in_zip(file, encoding)
         elif ext == ".csv":
             with open(file, encoding=encoding) as f:
                 yield f, os.path.basename(file)
@@ -93,7 +114,7 @@ def tab2pg(pg_conn,
     if not append:
         db.sql_command(pg_conn, "TRUNCATE TABLE {table}", table=SQL(table))
 
-    for file, fname in _files(file, encoding):
+    for file, fname in tabular_files(file, encoding):
         _, ext = os.path.splitext(fname)
         if ext == '.xlsx':
             load_fn = load_xlsx.load

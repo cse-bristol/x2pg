@@ -10,7 +10,7 @@ import x2pg._tab2pg.load_xlsx as load_xlsx
 class TestTab2Pg(unittest.TestCase):
 
     def test_zip_file_iteration(self):
-        for file, fname in tab._files(join(paths.TEST_DATA_DIR, "test.zip"), 'utf-8'):
+        for file, fname in tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), 'utf-8'):
             assert fname in ('test1.csv', 'test1.xlsx')
 
             if fname == 'test1.csv':

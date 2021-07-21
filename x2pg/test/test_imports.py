@@ -7,3 +7,5 @@ class ImportsTestCase(unittest.TestCase):
         from x2pg import ogr2pg
         from x2pg import tab2pg
         from x2pg import db
+        from x2pg import tabular_in_zip
+        from x2pg import tabular_files
