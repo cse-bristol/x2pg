@@ -65,7 +65,9 @@ def excel_range(r: str, error_if_invalid: bool = True) -> Optional[range]:
     to make them behave like excel ranges.
     """
     s = excel_slice(r, error_if_invalid=error_if_invalid)
-    return range(s.start, s.stop, s.step) if s else None
+    return range(s.start,
+                 -1 if s.stop is None else s.stop,
+                 1 if s.step is None else s.step) if s else None
 
 
 def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
