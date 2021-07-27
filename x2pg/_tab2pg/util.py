@@ -2,8 +2,7 @@ import logging
 import re
 from typing import Tuple, List, Optional, Union
 
-from x2pg._tab2pg.types import ColMappingsWithHeader, ColMappingsWithoutHeader, \
-    RowMapper
+from x2pg._tab2pg.types import RowMapper, ColMappings
 
 _IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
 _IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
@@ -120,7 +119,7 @@ def translate_cols(headers: Optional[List[str]],
     headers input.
     """
 
-    # If no header row specified, cols should be indexes or excel column keys:
+    # If no header row specified, cols can only be indexes or excel column keys:
     if headers is None:
         idxs = []
         names = []
@@ -145,42 +144,54 @@ def translate_cols(headers: Optional[List[str]],
     names = []
     for name_or_idx in cols:
         if isinstance(name_or_idx, str):
+            # Excel column key:
             if name_or_idx not in header_lookup:
                 index = excel_col(name_or_idx, error_if_invalid=False)
                 if index is None:
                     raise ValueError(f"No column named '{name_or_idx}' found in header row - "
                                      f"contained only ({headers})")
                 idxs.append(index)
-                names.append(headers[index])
+                if index >= len(headers):
+                    # Excel column key outside the range of the header row - can still
+                    # be used though.
+                    names.append(name_or_idx)
+                else:
+                    names.append(headers[index])
+
+            # Name from header row:
             else:
                 index = header_lookup[name_or_idx]
                 idxs.append(index)
                 names.append(name_or_idx)
+
+        # Numeric column index:
         elif isinstance(name_or_idx, int):
             idxs.append(name_or_idx)
-            name = headers[name_or_idx]
-            names.append(headers[name_or_idx] if name != '' else str(name_or_idx))
+            name = headers[name_or_idx] if name_or_idx < len(headers) else str(name_or_idx)
+            names.append(name if name != '' else str(name_or_idx))
         else:
             raise ValueError(f"Column type not str or int: {name_or_idx} was {type(name_or_idx)}")
 
     return idxs, names
 
 
-def dict_row_mapper_from_col_mappings(col_mappings: ColMappingsWithHeader) -> RowMapper:
+def row_mapper_from_col_mappings(col_mappings: ColMappings,
+                                 headers: Optional[List[str]]) -> RowMapper:
+    if headers is None:
+        # Map to numeric column indexes:
+        col_mappings = {translate_col(headers, col)[0]: fn for col, fn in col_mappings.items()}
 
-    def mapper(row: dict) -> Optional[tuple]:
-        return tuple(col_mappings[name](value) if name in col_mappings
-                     else value
-                     for name, value in row.items())
+        def mapper(row: Union[list, tuple]) -> Optional[tuple]:
+            return tuple(col_mappings[i](value) if i in col_mappings
+                         else value
+                         for i, value in enumerate(row))
+    else:
+        # Map to column names:
+        col_mappings = {translate_col(headers, col)[1]: fn for col, fn in col_mappings.items()}
 
-    return mapper
-
-
-def seq_row_mapper_from_col_mappings(col_mappings: ColMappingsWithoutHeader) -> RowMapper:
-
-    def mapper(row: Union[list, tuple]) -> Optional[tuple]:
-        return tuple(col_mappings[i](value) if i in col_mappings
-                     else value
-                     for i, value in enumerate(row))
+        def mapper(row: dict) -> Optional[tuple]:
+            return tuple(col_mappings[name](value) if name in col_mappings
+                         else value
+                         for name, value in row.items())
 
     return mapper

@@ -5,7 +5,7 @@ from openpyxl import load_workbook
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 
 from x2pg._tab2pg.util import translate_cols, translate_col, \
-    seq_row_mapper_from_col_mappings, dict_row_mapper_from_col_mappings
+    row_mapper_from_col_mappings
 from x2pg._tab2pg.types import ColMappings, XlsxRowMapper
 
 
@@ -61,10 +61,11 @@ def load(file: Union[str, IO],
             seen = set()
 
         if isinstance(row_mapper, dict):
-            if header_row is None or not map_rows_with_headers:
-                row_mapper = seq_row_mapper_from_col_mappings(row_mapper)
-            else:
-                row_mapper = dict_row_mapper_from_col_mappings(row_mapper)
+            row_mapper = row_mapper_from_col_mappings(row_mapper, headers)
+            # As the row_mapper is generated, no need to complicate things by allowing
+            # it to take a Iterable as argument, rather than a dict, even when the
+            # headers are defined:
+            map_rows_with_headers = True
 
         # openpyxl indexes are 1-based
         start_row = min(skiprows + 1 if skiprows else 1, header_row + 1 if header_row else 1)

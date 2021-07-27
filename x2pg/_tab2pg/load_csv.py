@@ -4,7 +4,7 @@ from contextlib import ExitStack
 from typing import List, Union, Optional, IO, Iterable
 
 from x2pg._tab2pg.util import translate_cols, translate_col, \
-    seq_row_mapper_from_col_mappings, dict_row_mapper_from_col_mappings
+    row_mapper_from_col_mappings
 from x2pg._tab2pg.types import ColMappings, CsvRowMapper
 
 
@@ -78,10 +78,11 @@ def load(file: Union[str, IO],
         skiprows = skiprows or 0
 
         if isinstance(row_mapper, dict):
-            if header_row is None or not map_rows_with_headers:
-                row_mapper = seq_row_mapper_from_col_mappings(row_mapper)
-            else:
-                row_mapper = dict_row_mapper_from_col_mappings(row_mapper)
+            row_mapper = row_mapper_from_col_mappings(row_mapper, headers)
+            # As the row_mapper is generated, no need to complicate things by allowing
+            # it to take a Iterable as argument, rather than a dict, even when the
+            # headers are defined:
+            map_rows_with_headers = True
 
         row_num = 0
         for row in reader:

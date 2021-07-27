@@ -75,3 +75,31 @@ class TestUtil(unittest.TestCase):
             ("SL3`8GH", "SL3 8GH"),
             ("PR45BN.", "PR4 5BN"),
         ], util.fix_postcode)
+
+    def test_translate_col(self):
+        self._parameterised_test([
+            (["col1", "col2"], "A", (0, "col1")),
+            (["col1", "col2"], "C", (2, "C")),
+            (["col1", "col2"], 0, (0, "col1")),
+            (["col1", "col2"], 2, (2, "2")),
+            (["col1", "col2"], "col1", (0, "col1")),
+            (None, "A", (0, "A")),
+            (None, 0, (0, "0")),
+        ], util.translate_col)
+
+    def test_row_mapper_from_col_mappings(self):
+        def col_map_fn(val):
+            return val + 'a'
+
+        def wrapper(col_mappings, headers, row):
+            mapper = util.row_mapper_from_col_mappings(col_mappings, headers)
+            return mapper(row)
+
+        self._parameterised_test([
+            ({'A': col_map_fn}, ['col1'], {'col1': 'b'}, ('ba',)),
+            ({0: col_map_fn}, ['col1'], {'col1': 'b'}, ('ba',)),
+            ({'B': col_map_fn}, ['col1'], {'B': 'b'}, ('ba',)),
+            ({1: col_map_fn}, ['col1'], {'1': 'b'}, ('ba',)),
+            ({'A': col_map_fn}, None, ('b',), ('ba',)),
+            ({0: col_map_fn}, None, ('b',), ('ba',)),
+        ], wrapper)

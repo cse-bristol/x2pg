@@ -84,6 +84,39 @@ class TestLoadXlsx(unittest.TestCase):
         ))
         assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
 
+    def test_col_mappings_with_excel_names(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test3.xlsx"),
+            skiprows=4,
+            skipfooter=2,
+            header_row=2,
+            row_mapper={"A": lambda val: str(val) + 'a',
+                        "C": lambda val: str(val) + 'b'}
+        ))
+        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
+
+    def test_col_mappings_with_excel_names_and_non_header_mapper(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test3.xlsx"),
+            skiprows=4,
+            skipfooter=2,
+            header_row=2,
+            map_rows_with_headers=False,
+            row_mapper={"A": lambda val: str(val) + 'a',
+                        "C": lambda val: str(val) + 'b'}
+        ))
+        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
+
+    def test_col_mappings_with_excel_names_without_header(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test3.xlsx"),
+            skiprows=4,
+            skipfooter=2,
+            row_mapper={"A": lambda val: str(val) + 'a',
+                        "C": lambda val: str(val) + 'b'}
+        ))
+        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
+
     def test_col_mappings_without_header(self):
         rows = list(load_xlsx.load(
             join(paths.TEST_DATA_DIR, "test3.xlsx"),
