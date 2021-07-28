@@ -1,3 +1,4 @@
+import re
 import unittest
 from os.path import join
 
@@ -29,3 +30,19 @@ class TestTab2Pg(unittest.TestCase):
                     header_row=0
                 ))
                 assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
+
+    def test_skipping_with_pattern(self):
+        files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), pattern='.*csv'))
+        assert len(files) == 1
+        assert files[0][1] == 'test1.csv'
+
+    def test_skipping_with_re_pattern(self):
+        files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), pattern=re.compile('.*csv')))
+        assert len(files) == 1
+        assert files[0][1] == 'test1.csv'
+
+    def test_no_skipping(self):
+        files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip")))
+        assert len(files) == 2
+        assert files[0][1] == 'test1.csv'
+        assert files[1][1] == 'test1.xlsx'

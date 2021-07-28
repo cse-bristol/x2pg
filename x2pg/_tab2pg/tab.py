@@ -1,11 +1,12 @@
 """Import tabular data to postgres."""
 import logging
 import os
+import re
 import time
 import zipfile
 from io import TextIOWrapper
 from os.path import join
-from typing import List, Union, Iterable, IO, Tuple
+from typing import List, Union, Iterable, IO, Tuple, Pattern
 
 from psycopg2.sql import SQL
 
@@ -14,12 +15,16 @@ from x2pg._tab2pg import load_xlsx, load_xls, load_csv
 from x2pg._tab2pg.types import ColMappings, RowMapper
 
 
-def tabular_in_zip(file: str, encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
+def tabular_in_zip(file: str,
+                   pattern: Union[str, Pattern] = None,
+                   encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
     """
     Generator function: yields a tuple of a readable object and the filename
     for each tabular data file (csv, xls, xlsx) in a zip.
 
     Files are opened within a `with` statement and so do not need closing.
+
+    If `pattern` is provided, only files which match the regex will be included.
 
     csv files are opened in the given encoding; xlsx and xls files are opened
     in binary mode.
@@ -29,6 +34,8 @@ def tabular_in_zip(file: str, encoding: str = 'utf-8') -> Iterable[Tuple[IO, str
             _, ext = os.path.splitext(zipped_file_name)
             if ext not in ('.csv', '.xls', '.xlsx'):
                 continue
+            if pattern and re.match(pattern, zipped_file_name) is None:
+                continue
             with z.open(zipped_file_name) as f:
                 if ext == '.csv':
                     yield TextIOWrapper(f, encoding), zipped_file_name
@@ -37,6 +44,7 @@ def tabular_in_zip(file: str, encoding: str = 'utf-8') -> Iterable[Tuple[IO, str
 
 
 def tabular_files(files: Union[str, List[str]],
+                  pattern: Union[str, Pattern] = None,
                   encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
     """
     Generator function: yields a tuple of a readable object and the filename
@@ -45,6 +53,10 @@ def tabular_files(files: Union[str, List[str]],
     Files are opened within a `with` statement and so do not need closing.
 
     Directories are entered but not recursively. Zip files are entered.
+
+    If `pattern` is provided, only files which match the regex will be included.
+    Directory names and zipfile names are not checked against the pattern; only their
+    contents.
 
     csv files are opened in the given encoding; xlsx and xls files are opened
     in binary mode.
@@ -63,11 +75,15 @@ def tabular_files(files: Union[str, List[str]],
     for file in expanded_files:
         _, ext = os.path.splitext(file)
         if ext == ".zip":
-            yield from tabular_in_zip(file, encoding)
+            yield from tabular_in_zip(file, pattern, encoding)
         elif ext == ".csv":
+            if pattern and re.match(pattern, file) is None:
+                continue
             with open(file, encoding=encoding) as f:
                 yield f, os.path.basename(file)
         else:
+            if pattern and re.match(pattern, file) is None:
+                continue
             with open(file, mode='rb') as f:
                 yield f, os.path.basename(file)
 
@@ -76,6 +92,7 @@ def tab2pg(pg_conn,
            file: Union[str, List[str]],
            table: str,
            tmp_dir: str,
+           pattern: Union[str, Pattern] = None,
            encoding: str = 'utf-8',
            sheet: Union[str, int] = 0,
            header_row: int = None,
@@ -94,6 +111,7 @@ def tab2pg(pg_conn,
     :param pg_conn: pscyopg2 database connection.
     :param file: file to import, or list of files, or directory containing files, or zip containing files.
     :param sheet: name or 0-based index of XLSX sheet. Ignored for CSVs.
+    :param pattern: files must match this regex string or will be skipped.
     :param encoding: file encoding (for CSVs only)
     :param header_row: optional row containing header text (0-indexed - NOT like in excel). This ignores `skiprows`.
     :param skiprows: optional number of rows from the top to skip.
@@ -115,7 +133,7 @@ def tab2pg(pg_conn,
     if not append:
         db.sql_command(pg_conn, "TRUNCATE TABLE {table}", table=SQL(table))
 
-    for file, fname in tabular_files(file, encoding):
+    for file, fname in tabular_files(file, pattern, encoding):
         _, ext = os.path.splitext(fname)
         if ext == '.xlsx':
             load_fn = load_xlsx.load

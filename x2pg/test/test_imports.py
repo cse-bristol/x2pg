@@ -10,3 +10,4 @@ class ImportsTestCase(unittest.TestCase):
         from x2pg import tabular_in_zip
         from x2pg import tabular_files
         from x2pg import types
+        from x2pg import col_mappings

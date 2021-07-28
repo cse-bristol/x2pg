@@ -7,6 +7,7 @@ Currently includes python functions for importing CSV files, XLSX files, and any
 Used by:
 * [Albion import](https://github.com/cse-bristol/320-albion)
 * [Vulnerability mapper](https://github.com/cse-bristol/vulnerability-mapper)
+* [Smart and fair Consumer Classification Model](https://github.com/cse-bristol/787-ccm/)
 
 ## Importing
 
