@@ -6,7 +6,7 @@ from x2pg._tab2pg.types import RowMapper, ColMappings
 
 _IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
 _IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
-_NON_ALPHANUMERIC_OR_SPACE = re.compile("[^A-Z0-9 ]+")
+_NON_ALPHANUMERIC = re.compile("[^A-Z0-9]+")
 
 
 def is_excel_col(col: str) -> bool:
@@ -71,7 +71,8 @@ def excel_range(r: str, error_if_invalid: bool = True) -> Optional[range]:
 
 def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
     """
-    Convert postcodes into the same format as used in onspd.postcode_7_or_8.
+    Convert postcodes into a standard format (uppercase, with 1 space between
+    the outcode and the incode, and no other spaces).
 
     If they're just plain wrong, return None.
     """
@@ -82,12 +83,9 @@ def fix_postcode(postcode: str, log_errors: bool = True) -> Optional[str]:
         return None
 
     postcode = postcode.strip().upper()
-    postcode = _NON_ALPHANUMERIC_OR_SPACE.sub('', postcode)
-
-    # Add space if missing - the space is always before the last 3 characters
-    # in valid postcodes:
-    if postcode[-4] != ' ':
-        postcode = postcode[:-3] + ' ' + postcode[-3:]
+    postcode = _NON_ALPHANUMERIC.sub('', postcode)
+    # Add the space in the right place:
+    postcode = postcode[:-3] + ' ' + postcode[-3:]
 
     if _IS_POSTCODE.match(postcode) is None:
         if log_errors:
