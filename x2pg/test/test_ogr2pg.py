@@ -91,6 +91,8 @@ class Ogr2OgrDbTestCase(unittest.TestCase):
             print("No test database available - skipping database tests!")
 
     def tearDown(self) -> None:
+        if self.pg_conn is None:
+            return
         db.sql_command(self.pg_conn, "DROP TABLE IF EXISTS test_ogr")
 
     def test_formats(self):
