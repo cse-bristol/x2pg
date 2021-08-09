@@ -94,7 +94,6 @@ def ogr2pg(db_config: Union[dict, str],
            geom_col: str = 'geom_4326',
            source_srs: Optional[str] = None,
            target_srs: Optional[str] = 'EPSG:4326',
-           gzipped: bool = False,
            append: bool = True,
            transaction_rows: int = 65536,
            args: Dict[str, Union[str, List[str]]] = None,
@@ -124,9 +123,12 @@ def ogr2pg(db_config: Union[dict, str],
     if sql:
         args['-sql'] = f'"{sql}"'
 
-    if gzipped:
+    _, ext = os.path.splitext(file_path)
+    if ext in ('.gzip', '.gz'):
         args['--config CPL_VSIL_GZIP_WRITE_PROPERTIES'] = 'NO'
         file_path = f'/vsigzip/{file_path}'
+    elif ext == '.zip':
+        file_path = f'/vsizip/{file_path}'
 
     if append:
         args['-append'] = ""
