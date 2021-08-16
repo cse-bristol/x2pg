@@ -1,6 +1,6 @@
 import re
 import unittest
-from os.path import join
+from os.path import join, basename
 
 import x2pg.paths as paths
 import x2pg._tab2pg.tab as tab
@@ -11,7 +11,8 @@ import x2pg._tab2pg.load_xlsx as load_xlsx
 class TestTab2Pg(unittest.TestCase):
 
     def test_zip_file_iteration(self):
-        for file, fname in tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), 'utf-8'):
+        for file in tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding='utf-8'):
+            fname = file.name
             assert fname in ('test1.csv', 'test1.xlsx')
 
             if fname == 'test1.csv':
@@ -34,15 +35,39 @@ class TestTab2Pg(unittest.TestCase):
     def test_skipping_with_pattern(self):
         files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), pattern='.*csv'))
         assert len(files) == 1
-        assert files[0][1] == 'test1.csv'
+        assert files[0].name == 'test1.csv'
 
     def test_skipping_with_re_pattern(self):
         files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), pattern=re.compile('.*csv')))
         assert len(files) == 1
-        assert files[0][1] == 'test1.csv'
+        assert files[0].name == 'test1.csv'
 
     def test_no_skipping(self):
         files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test.zip")))
         assert len(files) == 2
-        assert files[0][1] == 'test1.csv'
-        assert files[1][1] == 'test1.xlsx'
+        assert files[0].name == 'test1.csv'
+        assert files[1].name == 'test1.xlsx'
+
+    def test_iterating(self):
+        files = list(tab.tabular_files(join(paths.TEST_DATA_DIR, "test1.csv")))
+        assert len(files) == 1
+        assert basename(files[0].name) == "test1.csv", files[0].name
+
+    def test_iterating_file(self):
+        with open(join(paths.TEST_DATA_DIR, "test1.csv")) as f:
+            files = list(tab.tabular_files(f))
+            assert len(files) == 1
+            assert basename(files[0].name) == "test1.csv", files[0].name
+
+    def test_iterating_file_list(self):
+        with open(join(paths.TEST_DATA_DIR, "test1.csv")) as f:
+            files = list(tab.tabular_files([f]))
+            assert len(files) == 1
+            assert basename(files[0].name) == "test1.csv", files[0].name
+
+    def test_iterating_mixed_list(self):
+        with open(join(paths.TEST_DATA_DIR, "test1.csv")) as f:
+            files = list(tab.tabular_files([f, join(paths.TEST_DATA_DIR, "test2.csv")]))
+            assert len(files) == 2
+            assert basename(files[0].name) == "test1.csv", files[0].name
+            assert basename(files[1].name) == "test2.csv", files[1].name

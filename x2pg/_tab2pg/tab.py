@@ -17,7 +17,7 @@ from x2pg._tab2pg.types import ColMappings, RowMapper
 
 def tabular_in_zip(file: str,
                    pattern: Union[str, Pattern] = None,
-                   encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
+                   encoding: str = 'utf-8') -> Iterable[IO]:
     """
     Generator function: yields a tuple of a readable object and the filename
     for each tabular data file (csv, xls, xlsx) in a zip.
@@ -38,14 +38,14 @@ def tabular_in_zip(file: str,
                 continue
             with z.open(zipped_file_name) as f:
                 if ext == '.csv':
-                    yield TextIOWrapper(f, encoding), zipped_file_name
+                    yield TextIOWrapper(f, encoding)
                 else:
-                    yield f, zipped_file_name
+                    yield f
 
 
-def tabular_files(files: Union[str, List[str]],
+def tabular_files(files: Union[str, List[Union[str, IO]], IO],
                   pattern: Union[str, Pattern] = None,
-                  encoding: str = 'utf-8') -> Iterable[Tuple[IO, str]]:
+                  encoding: str = 'utf-8') -> Iterable[IO]:
     """
     Generator function: yields a tuple of a readable object and the filename
     for each tabular data file (csv, xls, xlsx) in the `files` argument.
@@ -61,11 +61,11 @@ def tabular_files(files: Union[str, List[str]],
     csv files are opened in the given encoding; xlsx and xls files are opened
     in binary mode.
     """
-    files = [files] if isinstance(files, str) else files
+    files = [files] if not isinstance(files, list) else files
 
     expanded_files = []
     for file in files:
-        if os.path.isdir(file):
+        if isinstance(file, str) and os.path.isdir(file):
             dir_contents = os.listdir(file)
             dir_contents.sort()
             expanded_files.extend([os.path.join(file, fname) for fname in dir_contents])
@@ -73,23 +73,26 @@ def tabular_files(files: Union[str, List[str]],
             expanded_files.append(file)
 
     for file in expanded_files:
-        _, ext = os.path.splitext(file)
-        if ext == ".zip":
-            yield from tabular_in_zip(file, pattern, encoding)
-        elif ext == ".csv":
-            if pattern and re.match(pattern, file) is None:
-                continue
-            with open(file, encoding=encoding) as f:
-                yield f, os.path.basename(file)
+        if not isinstance(file, str):
+            yield file
         else:
-            if pattern and re.match(pattern, file) is None:
-                continue
-            with open(file, mode='rb') as f:
-                yield f, os.path.basename(file)
+            _, ext = os.path.splitext(file)
+            if ext == ".zip":
+                yield from tabular_in_zip(file, pattern, encoding)
+            elif ext == ".csv":
+                if pattern and re.match(pattern, file) is None:
+                    continue
+                with open(file, encoding=encoding) as f:
+                    yield f
+            else:
+                if pattern and re.match(pattern, file) is None:
+                    continue
+                with open(file, mode='rb') as f:
+                    yield f
 
 
 def tab2pg(pg_conn,
-           file: Union[str, List[str]],
+           file: Union[str, List[Union[str, IO]], IO],
            table: str,
            tmp_dir: str,
            pattern: Union[str, Pattern] = None,
@@ -127,13 +130,14 @@ def tab2pg(pg_conn,
     :param sql_command: SQL command to run post-load.
     :param append: if True, add rows to end of table. If false, truncate table before loading.
     """
-    single_file = isinstance(file, str) and os.path.isfile(file)
+    single_file = not isinstance(file, list) and (not isinstance(file, str) or os.path.isfile(file))
     os.makedirs(tmp_dir, exist_ok=True)
 
     if not append:
         db.sql_command(pg_conn, "TRUNCATE TABLE {table}", table=SQL(table))
 
-    for file, fname in tabular_files(file, pattern, encoding):
+    for file in tabular_files(file, pattern, encoding):
+        fname = os.path.basename(file.name)
         _, ext = os.path.splitext(fname)
         if ext == '.xlsx':
             load_fn = load_xlsx.load

@@ -187,7 +187,7 @@ class TestLoadCsv(unittest.TestCase):
 
     def test_with_files_generator(self):
         count = 0
-        for file, _ in tabular_files(join(paths.TEST_DATA_DIR, "test1.csv"), encoding='utf-8'):
+        for file in tabular_files(join(paths.TEST_DATA_DIR, "test1.csv"), encoding='utf-8'):
             rows = list(load_csv.load(
                 file,
                 skiprows=3,
@@ -200,7 +200,8 @@ class TestLoadCsv(unittest.TestCase):
 
     def test_with_files_generator_zipped(self):
         count = 0
-        for file, fname in tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding='utf-8'):
+        for file in tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding='utf-8'):
+            fname = file.name
             if fname.endswith(".xlsx"):
                 continue
             rows = list(load_csv.load(

@@ -172,7 +172,7 @@ class TestLoadXlsx(unittest.TestCase):
 
     def test_with_files_generator(self):
         count = 0
-        for file, _ in tabular_files(join(paths.TEST_DATA_DIR, "test1.xlsx"), encoding=None):
+        for file in tabular_files(join(paths.TEST_DATA_DIR, "test1.xlsx"), encoding=None):
             rows = list(load_xlsx.load(
                 file,
                 skiprows=3,
@@ -185,7 +185,8 @@ class TestLoadXlsx(unittest.TestCase):
 
     def test_with_files_generator_zipped(self):
         count = 0
-        for file, fname in tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding=None):
+        for file in tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding=None):
+            fname = file.name
             if fname.endswith(".csv"):
                 continue
             rows = list(load_xlsx.load(
