@@ -25,16 +25,35 @@ class Ogr2ogrTestCase(unittest.TestCase):
         self._parameterised_test([
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
-              '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+             ['ogr2ogr',
+              '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
+              '/some-file.gpkg',
+              '--config', 'PG_USE_COPY', 'YES']),
+
+            ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
+             {'-sql': '"SELECT\n*\n--some comment about the query\nFROM\nblah;"'},
+             ['ogr2ogr',
+              '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
+              '-sql', 'SELECT\n*\n--some comment about the query\nFROM\nblah;',
+              '/some-file.gpkg',
+              '--config', 'PG_USE_COPY', 'YES']),
+
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {"-lco": "GEOMETRY_NAME=geom_4326"},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
-              '-lco', 'GEOMETRY_NAME=geom_4326', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+             ['ogr2ogr',
+              '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
+              '-lco', 'GEOMETRY_NAME=geom_4326',
+              '/some-file.gpkg',
+              '--config', 'PG_USE_COPY', 'YES']),
+
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {"-lco": ["GEOMETRY_NAME=geom_4326", "precision=NO"]},
-             ['ogr2ogr', '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
-              '-lco', 'GEOMETRY_NAME=geom_4326', '-lco', 'precision=NO', '/some-file.gpkg', '--config', 'PG_USE_COPY', 'YES']),
+             ['ogr2ogr',
+              '-f', 'PostgreSQL', 'PG:postgresql://albion_ddl@localhost:5432/albion?application_name=x2pg',
+              '-lco', 'GEOMETRY_NAME=geom_4326',
+              '-lco', 'precision=NO',
+              '/some-file.gpkg',
+              '--config', 'PG_USE_COPY', 'YES']),
         ], _create_command)
 
     def test_set_or_append(self):

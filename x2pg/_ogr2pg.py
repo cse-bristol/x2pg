@@ -29,7 +29,7 @@ def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Unio
         {' '.join([f'{k} {v}' for k, v in arglist])}
         {path}
         --config PG_USE_COPY YES
-    """).replace("\n", " "))
+    """))
     return command
 
 
@@ -121,7 +121,7 @@ def ogr2pg(db_config: Union[dict, str],
     if target_srs:
         args['-t_srs'] = target_srs
     if sql:
-        args['-sql'] = f'"{sql}"'
+        args['-sql'] = f'"{sql.strip().rstrip(";")}"'
 
     _, ext = os.path.splitext(file_path)
     if ext in ('.gzip', '.gz'):
