@@ -30,6 +30,18 @@ class Ogr2ogrTestCase(unittest.TestCase):
               '/some-file.gpkg',
               '--config', 'PG_USE_COPY', 'YES']),
 
+            ({"hostname": "localhost",
+              "database": "albion",
+              "port": 5432,
+              "user": "albion_ddl",
+              "application_name": "x2pg"}, "/some-file.gpkg",
+             {},
+             ['ogr2ogr',
+              '-f', 'PostgreSQL',
+              "PG:hostname='localhost' database='albion' port='5432' user='albion_ddl' application_name='x2pg'",
+              '/some-file.gpkg',
+              '--config', 'PG_USE_COPY', 'YES']),
+
             ("postgresql://albion_ddl@localhost:5432/albion", "/some-file.gpkg",
              {'-sql': '"SELECT\n*\n--some comment about the query\nFROM\nblah;"'},
              ['ogr2ogr',
