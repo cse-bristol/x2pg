@@ -6,7 +6,7 @@ import time
 import zipfile
 from io import TextIOWrapper
 from os.path import join
-from typing import List, Union, Iterable, IO, Tuple, Pattern
+from typing import List, Union, Iterable, IO, Tuple, Pattern, Optional
 
 from psycopg2.sql import SQL
 
@@ -45,7 +45,7 @@ def tabular_in_zip(file: str,
 
 def tabular_files(files: Union[str, List[Union[str, IO]], IO],
                   pattern: Union[str, Pattern] = None,
-                  encoding: str = 'utf-8') -> Iterable[IO]:
+                  encoding: Optional[str] = 'utf-8') -> Iterable[IO]:
     """
     Generator function: yields a tuple of a readable object and the filename
     for each tabular data file (csv, xls, xlsx) in the `files` argument.

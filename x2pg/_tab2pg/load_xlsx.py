@@ -82,7 +82,7 @@ def load(file: Union[str, IO],
                 max_col=end_col,
                 values_only=True):
             if row_num > skiprows and row_num - 1 != header_row:
-                filtered = tuple(row[i - start_col + 1] for i in col_idxs) if use_cols else row
+                filtered = tuple(row[i - start_col + 1] for i in col_idxs)
                 if distinct_on is not None:
                     if row[distinct_on] in seen:
                         continue

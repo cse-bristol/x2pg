@@ -24,7 +24,7 @@ let x2pg = python3Packages: with python3Packages; buildPythonPackage rec {
     # If you want to dev x2pg locally with it as a dependency:
     # src = /home/neil/git/x2pg;
 
-    propagatedBuildInputs = [ psycopg2 openpyxl gdal ];
+    propagatedBuildInputs = [ psycopg2 openpyxl gdal xlrd ];
 
     meta = {
         homepage = "https://github.com/cse-bristol/${name}";

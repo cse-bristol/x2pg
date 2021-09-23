@@ -202,7 +202,7 @@ class TestLoadCsv(unittest.TestCase):
         count = 0
         for file in tabular_files(join(paths.TEST_DATA_DIR, "test.zip"), encoding='utf-8'):
             fname = file.name
-            if fname.endswith(".xlsx"):
+            if not fname.endswith(".csv"):
                 continue
             rows = list(load_csv.load(
                 file,

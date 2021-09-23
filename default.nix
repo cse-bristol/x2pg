@@ -9,6 +9,7 @@ stdenv.mkDerivation rec {
     python38Packages.psycopg2 # 2.8.5
     python38Packages.openpyxl # 3.0.5
     python38Packages.gdal # 3.1.2
+    python38Packages.xlrd # 1.2.0
   ];
 
   builder = builtins.toFile "builder.sh" ''
