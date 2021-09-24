@@ -11,26 +11,10 @@ Used by:
 
 ## Importing
 
+Move `x2pg.nix` into your project, then:
 In nix definition:
 ```nix
-let x2pg = python3Packages: with python3Packages; buildPythonPackage rec {
-    name = "x2pg";
-    version = "0.2.0";
-
-    src = builtins.fetchGit {
-        url = "git@github.com:cse-bristol/${name}.git";
-        ref = "${version}";
-    };
-    # If you want to dev x2pg locally with it as a dependency:
-    # src = /home/neil/git/x2pg;
-
-    propagatedBuildInputs = [ psycopg2 openpyxl gdal xlrd ];
-
-    meta = {
-        homepage = "https://github.com/cse-bristol/${name}";
-        description = "Import tabular and geospatial data to postgres";
-    };
-};
+let x2pg = import ./x2pg.nix;
 in
 stdenv.mkDerivation rec {
     buildInputs = [
@@ -46,6 +30,8 @@ stdenv.mkDerivation rec {
 
 ```
 (Because this fetches from a private repo, you will need your ssh key registered with git from wherever you run this)
+
+This has been tested with nixpkgs 20-09 and probably works with others, too.
 
 Or if using requirements.txt:
 ```
