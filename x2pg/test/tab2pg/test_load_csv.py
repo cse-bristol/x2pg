@@ -3,6 +3,7 @@ from os.path import join
 
 import x2pg._tab2pg.load_csv as load_csv
 from x2pg import paths, tabular_files
+from x2pg.db import PG_NULL
 
 
 class TestLoadCsv(unittest.TestCase):
@@ -85,18 +86,6 @@ class TestLoadCsv(unittest.TestCase):
         ))
         assert rows == [("1a", "2", "3b"), ("4a", "5", "6b")], f"{rows}"
 
-    def test_col_mappings_with_excel_names_and_non_header_mapper(self):
-        rows = list(load_csv.load(
-            join(paths.TEST_DATA_DIR, "test3.csv"),
-            skiprows=4,
-            skipfooter=2,
-            header_row=2,
-            map_rows_with_headers=False,
-            row_mapper={"A": lambda val: val + 'a',
-                        "C": lambda val: val + 'b'}
-        ))
-        assert rows == [("1a", "2", "3b"), ("4a", "5", "6b")], f"{rows}"
-
     def test_col_mappings_with_excel_names_without_header(self):
         rows = list(load_csv.load(
             join(paths.TEST_DATA_DIR, "test3.csv"),
@@ -146,7 +135,8 @@ class TestLoadCsv(unittest.TestCase):
         rows = list(load_csv.load(
             join(paths.TEST_DATA_DIR, "test-distinct-on.csv"),
             header_row=0,
-            distinct_on="key"
+            distinct_on="key",
+            skipfooter=1,
         ))
         assert rows == [['a', "1", "2"], ['b', "3", "4"], ['c', "5", "6"]], f"{rows}"
 
@@ -175,7 +165,7 @@ class TestLoadCsv(unittest.TestCase):
             join(paths.TEST_DATA_DIR, "test-missing-cols.csv"),
             header_row=0,
         ))
-        assert rows == [["1", "2", "3"], ["4", "", ""], ["5", "6", "7"]], f"{rows}"
+        assert rows == [["1", "2", "3"], ["4", PG_NULL, PG_NULL], ["5", "6", "7"]], f"{rows}"
 
     def test_missing_cols_with_use_cols(self):
         rows = list(load_csv.load(
@@ -183,7 +173,7 @@ class TestLoadCsv(unittest.TestCase):
             header_row=0,
             use_cols=["col3"]
         ))
-        assert rows == [["3"], [""], ["7"]], f"{rows}"
+        assert rows == [["3"], [PG_NULL], ["7"]], f"{rows}"
 
     def test_with_files_generator(self):
         count = 0
@@ -213,3 +203,60 @@ class TestLoadCsv(unittest.TestCase):
             assert rows == [["1", "2", "3"], ["4", "5", "6"]], f"{rows}"
             count += 1
         assert count == 1
+
+    def test_filtering(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test1.csv"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            row_filter=lambda row: row['col1'] == "1"
+        ))
+        assert rows == [["1", "2", "3"]], f"{rows}"
+
+    def test_filtering_without_headers(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test1.csv"),
+            skiprows=3,
+            skipfooter=2,
+            row_filter=lambda row: row[0] == "1"
+        ))
+        assert rows == [["1", "2", "3"]], f"{rows}"
+
+    def test_col_filtering(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test1.csv"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            row_filter={'col1': lambda val: val == "1"}
+        ))
+        assert rows == [["1", "2", "3"]], f"{rows}"
+
+    def test_col_filtering_with_multiple_cols(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test1.csv"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            row_filter={'col1': lambda val: val == "1",
+                        'col2': lambda val: val == "5"}
+        ))
+        assert rows == [], f"{rows}"
+
+    def test_col_filtering_without_headers(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "test1.csv"),
+            skiprows=3,
+            skipfooter=2,
+            row_filter={0: lambda val: val == "1"}
+        ))
+        assert rows == [["1", "2", "3"]], f"{rows}"
+
+    def test_nulls(self):
+        rows = list(load_csv.load(
+            join(paths.TEST_DATA_DIR, "testnulls.csv"),
+            header_row=0,
+            nulls=[" ", "N/A"]
+        ))
+        assert rows == [["1", PG_NULL, "3"], ["4", "5", PG_NULL]], f"{rows}"

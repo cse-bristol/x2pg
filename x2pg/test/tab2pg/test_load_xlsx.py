@@ -3,6 +3,7 @@ from os.path import join
 
 from x2pg import paths, tabular_files
 import x2pg._tab2pg.load_xlsx as load_xlsx
+from x2pg.db import PG_NULL
 
 
 class TestLoadXlsx(unittest.TestCase):
@@ -95,18 +96,6 @@ class TestLoadXlsx(unittest.TestCase):
         ))
         assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
 
-    def test_col_mappings_with_excel_names_and_non_header_mapper(self):
-        rows = list(load_xlsx.load(
-            join(paths.TEST_DATA_DIR, "test3.xlsx"),
-            skiprows=4,
-            skipfooter=2,
-            header_row=2,
-            map_rows_with_headers=False,
-            row_mapper={"A": lambda val: str(val) + 'a',
-                        "C": lambda val: str(val) + 'b'}
-        ))
-        assert rows == [("1a", 2, "3b"), ("4a", 5, "6b")], f"{rows}"
-
     def test_col_mappings_with_excel_names_without_header(self):
         rows = list(load_xlsx.load(
             join(paths.TEST_DATA_DIR, "test3.xlsx"),
@@ -146,7 +135,8 @@ class TestLoadXlsx(unittest.TestCase):
         rows = list(load_xlsx.load(
             join(paths.TEST_DATA_DIR, "test-distinct-on.xlsx"),
             header_row=0,
-            distinct_on="key"
+            distinct_on="key",
+            skipfooter=1,
         ))
         assert rows == [('a', 1, 2), ('b', 3, 4), ('c', 5, 6)], f"{rows}"
 
@@ -198,3 +188,49 @@ class TestLoadXlsx(unittest.TestCase):
             assert rows == [(1, 2, 3), (4, 5, 6)], f"{rows}"
             count += 1
         assert count == 1
+
+    def test_filtering(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test1.xlsx"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            row_filter=lambda row: row['col1'] == 1
+        ))
+        assert rows == [(1, 2, 3)], f"{rows}"
+
+    def test_filtering_without_headers(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test1.xlsx"),
+            skiprows=3,
+            skipfooter=2,
+            row_filter=lambda row: row[0] == 1
+        ))
+        assert rows == [(1, 2, 3)], f"{rows}"
+
+    def test_col_filtering(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test1.xlsx"),
+            skiprows=3,
+            skipfooter=2,
+            header_row=0,
+            row_filter={'col1': lambda val: val == 1}
+        ))
+        assert rows == [(1, 2, 3)], f"{rows}"
+
+    def test_col_filtering_without_headers(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "test1.xlsx"),
+            skiprows=3,
+            skipfooter=2,
+            row_filter={0: lambda val: val == 1}
+        ))
+        assert rows == [(1, 2, 3)], f"{rows}"
+
+    def test_nulls(self):
+        rows = list(load_xlsx.load(
+            join(paths.TEST_DATA_DIR, "testnulls.xlsx"),
+            header_row=0,
+            nulls=[" ", "N/A"]
+        ))
+        assert rows == [(1, PG_NULL, 3), (4, 5, PG_NULL)], f"{rows}"

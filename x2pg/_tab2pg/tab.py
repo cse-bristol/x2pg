@@ -12,7 +12,7 @@ from psycopg2.sql import SQL
 
 from x2pg import db
 from x2pg._tab2pg import load_xlsx, load_xls, load_csv
-from x2pg._tab2pg.types import ColMappings, RowMapper
+from x2pg._tab2pg.types import ColMappings, RowMapper, ColFilters, RowFilter
 
 
 def tabular_in_zip(file: str,
@@ -103,8 +103,9 @@ def tab2pg(pg_conn,
            skipfooter: int = None,
            use_cols: List[Union[str, int]] = None,
            row_mapper: Union[RowMapper, ColMappings] = None,
-           map_rows_with_headers: bool = True,
+           row_filter: Union[RowFilter, ColFilters] = None,
            distinct_on: Union[str, int] = None,
+           nulls: List[str] = None,
            sql_script: str = None,
            sql_command: str = None,
            append: bool = False):
@@ -124,8 +125,11 @@ def tab2pg(pg_conn,
     the function will receive a dict, otherwise an Iterable (tuple for CSVs and list for XLSX). For CSVs, all fields
     are strings, whereas for excel files if the cell is a number in the underlying file, it will come through
     as a number. Can also be a dict from header name or index to col mapping function.
-    :param map_rows_with_headers: If falsy, force the row mapper to be passed an Iterable, rather than a dict.
+    :param row_filter: optional filter to check each row against. If a header row is supplied,
+    the function will receive a dict, otherwise a tuple. Can also be a dict from header name
+    or index to col mapping function.
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
+    :param nulls: a list of null-representations which will be converted into postgres NULLs if a cell matches.
     :param sql_script: SQL file to run post-load.
     :param sql_command: SQL command to run post-load.
     :param append: if True, add rows to end of table. If false, truncate table before loading.
@@ -164,8 +168,9 @@ def tab2pg(pg_conn,
                                skipfooter=skipfooter,
                                use_cols=use_cols,
                                row_mapper=row_mapper,
-                               map_rows_with_headers=map_rows_with_headers,
-                               distinct_on=distinct_on):
+                               row_filter=row_filter,
+                               distinct_on=distinct_on,
+                               nulls=nulls):
                 if row is not None:
                     out.write('\t'.join([str(cell) for cell in row]) + '\n')
 

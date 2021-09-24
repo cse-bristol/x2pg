@@ -2,7 +2,7 @@ import logging
 import re
 from typing import Tuple, List, Optional, Union
 
-from x2pg._tab2pg.types import RowMapper, ColMappings
+from x2pg._tab2pg.types import RowMapper, ColMappings, ColFilters, RowFilter
 
 _IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
 _IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
@@ -193,3 +193,30 @@ def row_mapper_from_col_mappings(col_mappings: ColMappings,
                          for name, value in row.items())
 
     return mapper
+
+
+def row_filter_from_col_filters(col_filters: ColFilters,
+                                headers: Optional[List[str]]) -> RowFilter:
+    if headers is None:
+        # Map to numeric column indexes:
+        col_filters = {translate_col(headers, col)[0]: fn for col, fn in col_filters.items()}
+
+        def filter_pred(row: Union[list, tuple]) -> bool:
+            for i, value in enumerate(row):
+                if i in col_filters:
+                    if not col_filters[i](value):
+                        return False
+            return True
+
+    else:
+        # Map to column names:
+        col_filters = {translate_col(headers, col)[1]: fn for col, fn in col_filters.items()}
+
+        def filter_pred(row: dict) -> bool:
+            for name, value in row.items():
+                if name in col_filters:
+                    if not col_filters[name](value):
+                        return False
+            return True
+
+    return filter_pred
