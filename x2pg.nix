@@ -5,7 +5,7 @@ python3Packages:
 
 with python3Packages; buildPythonPackage rec {
     name = "x2pg";
-    version = "0.3.0";
+    version = "0.3.1";
 
     src = builtins.fetchGit {
         url = "git@github.com:cse-bristol/${name}.git";
