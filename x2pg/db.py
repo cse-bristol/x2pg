@@ -2,8 +2,7 @@
 from typing import List, Union
 
 import psycopg2
-from psycopg2.sql import SQL, Identifier, Composed
-
+from psycopg2.sql import SQL, Identifier, Composed, Literal
 
 PG_NULL = "\\N"
 
@@ -48,9 +47,24 @@ def copy_tsv(pg_conn, file_name: str, table: str, cols: List[str] = None, sep='\
     """
     Using the postgres COPY command, load data into a table from a TSV file.
 
-    `cols` should only be specified if not all columns need copying."""
+    `cols` should only be specified if not all columns need copying.
+
+    The file should not have a header.
+    """
     with pg_conn.cursor() as cursor, open(file_name, encoding=encoding) as f:
-        cursor.copy_from(f, table, sep=sep, null=null, columns=cols)
+        if cols is None:
+            copy_sql = SQL("COPY {table} FROM stdin (DELIMITER {sep}, NULL {null})").format(
+                table=Identifier(*table.split(".")),
+                sep=Literal(sep),
+                null=Literal(null))
+        else:
+            copy_sql = SQL("COPY {table} ({cols}) FROM stdin (DELIMITER {sep}, NULL {null})").format(
+                table=Identifier(*table.split(".")),
+                cols=SQL(',').join([Identifier(col) for col in cols]),
+                sep=Literal(sep),
+                null=Literal(null))
+
+        cursor.copy_expert(copy_sql, f)
         pg_conn.commit()
 
 

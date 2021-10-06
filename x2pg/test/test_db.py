@@ -1,9 +1,10 @@
 import unittest
+from os.path import join
 from typing import List
 
 from psycopg2.sql import SQL, Literal
 
-from x2pg import db
+from x2pg import db, paths
 
 
 class DbTest(unittest.TestCase):
@@ -55,3 +56,17 @@ class DbTest(unittest.TestCase):
             dict(command="SELECT 5 %% 2", bindings={'b': 'b'}, expected=1, **base),
             dict(command=SQL("SELECT 5 %% 2"), bindings={'b': 'b'}, expected=1, **base),
         ], db.sql_command)
+
+    def test_copy_tsv(self):
+        if self.pg_conn is None:
+            return
+
+        db.sql_command(self.pg_conn, "DROP TABLE IF EXISTS testtable")
+        db.sql_command(self.pg_conn, "CREATE TABLE testtable (a int, b int, c int)")
+        db.copy_tsv(self.pg_conn, join(paths.TEST_DATA_DIR, "to_copy.tsv"), "testtable")
+        count = db.sql_command(self.pg_conn, "SELECT COUNT(*) FROM testtable",
+                              result_extractor=lambda res: res[0][0])
+
+        assert count == 2, f"{count} should be 2"
+
+        db.sql_command(self.pg_conn, "DROP TABLE IF EXISTS testtable")
