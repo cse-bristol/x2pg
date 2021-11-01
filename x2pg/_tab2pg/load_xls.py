@@ -1,8 +1,12 @@
 from contextlib import ExitStack
 from typing import List, Union, Iterable, IO, Optional
 
-import xlrd
-from xlrd.sheet import Sheet
+try:
+    import xlrd
+    from xlrd.sheet import Sheet
+    _xls_import = True
+except:
+    _xls_import = False
 
 from x2pg._tab2pg.types import ColMappings, XlsRowMapper, XlsFilter, ColFilters
 from x2pg._tab2pg.util import translate_cols, translate_col, \
@@ -38,6 +42,8 @@ def load(file: Union[str, IO],
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     :param nulls: a list of null-representations which will be converted into postgres NULLs if a cell matches.
     """
+    if not _xls_import:
+        raise ValueError("xlrd must be available to import .xls files")
 
     with ExitStack() as stack:
         if isinstance(file, str):

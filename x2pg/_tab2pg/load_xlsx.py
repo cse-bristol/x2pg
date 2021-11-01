@@ -1,8 +1,12 @@
 from contextlib import ExitStack
 from typing import Union, List, Iterable, IO
 
-from openpyxl import load_workbook
-from openpyxl.worksheet._read_only import ReadOnlyWorksheet
+try:
+    from openpyxl import load_workbook
+    from openpyxl.worksheet._read_only import ReadOnlyWorksheet
+    _xlsx_import = True
+except:
+    _xlsx_import = False
 
 from x2pg._tab2pg.util import translate_cols, translate_col, \
     row_mapper_from_col_mappings, row_filter_from_col_filters
@@ -38,6 +42,9 @@ def load(file: Union[str, IO],
     :param distinct_on: Group by this field. No aggregation is applied to other fields - the first value is used.
     :param nulls: a list of null-representations which will be converted into postgres NULLs if a cell matches.
     """
+    if not _xlsx_import:
+        raise ValueError("openpyxl must be installed to import .xlsx files")
+
     with ExitStack() as stack:
         if isinstance(file, str):
             f = stack.enter_context(open(file, mode='rb'))
