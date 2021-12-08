@@ -5,7 +5,7 @@ from typing import Tuple, List, Optional, Union
 from x2pg._tab2pg.types import RowMapper, ColMappings, ColFilters, RowFilter
 
 _IS_EXCEL_COL = re.compile("^[A-Z]{1,3}$")
-_IS_POSTCODE = re.compile("^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}|GIR 0AA$")
+_IS_POSTCODE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}|GIR 0AA$")
 _NON_ALPHANUMERIC = re.compile("[^A-Z0-9]+")
 
 
