@@ -2,6 +2,7 @@
 import logging
 import os
 import time
+from os.path import join
 from typing import Dict, Set, List, Union, Optional
 import subprocess
 import textwrap
@@ -90,6 +91,7 @@ def ogr2pg(db_config: Union[dict, str],
            file_path: str,
            table: str,
            geom_type: str,
+           path_in_zip: str = None,
            sql: str = None,
            geom_col: str = 'geom_4326',
            source_srs: Optional[str] = None,
@@ -127,8 +129,12 @@ def ogr2pg(db_config: Union[dict, str],
     if ext in ('.gzip', '.gz'):
         args['--config CPL_VSIL_GZIP_WRITE_PROPERTIES'] = 'NO'
         file_path = f'/vsigzip/{file_path}'
+        if path_in_zip is not None:
+            file_path = join(file_path, path_in_zip)
     elif ext == '.zip':
         file_path = f'/vsizip/{file_path}'
+        if path_in_zip is not None:
+            file_path = join(file_path, path_in_zip)
 
     if append:
         args['-append'] = ""
