@@ -10,7 +10,7 @@ import shlex
 from urllib.parse import urlparse
 
 
-def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]]) -> str:
+def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Union[str, List[str]]]) -> List[str]:
     """Construct the ogr2ogr command from arguments"""
     arglist = []
     for arg, val in args.items():
@@ -28,7 +28,7 @@ def _create_command(db_config: Union[dict, str], path: str, args: Dict[str, Unio
     command = shlex.split(textwrap.dedent(f"""\
         ogr2ogr -f PostgreSQL PG:"{pg_uri}"
         {' '.join([f'{k} {v}' for k, v in arglist])}
-        {path}
+        "{path}"
         --config PG_USE_COPY YES
     """))
     return command
@@ -93,13 +93,15 @@ def ogr2pg(db_config: Union[dict, str],
            geom_type: str,
            path_in_zip: str = None,
            sql: str = None,
-           geom_col: str = 'geom_4326',
+           geom_col: Optional[str] = 'geom_4326',
            source_srs: Optional[str] = None,
            target_srs: Optional[str] = 'EPSG:4326',
            append: bool = True,
            transaction_rows: int = 65536,
            args: Dict[str, Union[str, List[str]]] = None,
-           allowed_errs: Set = None) -> None:
+           allowed_errs: Set = None,
+           where: str = None,
+           preserve_fid: bool = False) -> None:
     """
     Wrapper for the command-line GDAL program ogr2ogr, which assumes
     data is being loaded into postGIS, with named arguments for most common
@@ -116,7 +118,8 @@ def ogr2pg(db_config: Union[dict, str],
     args['-nln'] = table
     args['-nlt'] = geom_type
     args['-gt'] = str(transaction_rows)
-    _set_or_append(args, '-lco', f'GEOMETRY_NAME={geom_col}')
+    if geom_col:
+        _set_or_append(args, '-lco', f'GEOMETRY_NAME={geom_col}')
 
     if source_srs:
         args['-s_srs'] = source_srs
@@ -124,6 +127,10 @@ def ogr2pg(db_config: Union[dict, str],
         args['-t_srs'] = target_srs
     if sql:
         args['-sql'] = f'"{sql.strip().rstrip(";")}"'
+    elif where:
+        args['-where'] = f'"{where.strip().rstrip(";")}"'
+    if preserve_fid:
+        args['-preserve_fid'] = ""
 
     _, ext = os.path.splitext(file_path)
     if ext in ('.gzip', '.gz'):
