@@ -72,18 +72,18 @@ def copy_csv(pg_conn, file_name: str, table: str, cols: List[str] = None, encodi
     """
     Using the postgres COPY command, load data into a table from a CSV file.
 
-    `cols` should only be specified if not all columns need copying.
+    `cols` should only be specified if not all columns need copying. These are column names from "table".
     """
     with pg_conn.cursor() as cursor, open(file_name, encoding=encoding) as f:
+        header_str: str = ")"
         if header:
-            if cols is None:
-                copy_sql = SQL("COPY {} FROM stdin (FORMAT 'csv', HEADER)").format(Identifier(*table.split(".")))
-            else:
-                copy_sql = SQL("COPY {table} ({cols}) FROM stdin (FORMAT 'csv', HEADER)").format(
-                    table=Identifier(*table.split(".")),
-                    cols=SQL(',').join([Identifier(col) for col in cols]))
+            header_str = ", HEADER)"
+        if cols is None:
+            copy_sql = SQL("COPY {} FROM stdin (FORMAT 'csv'" + header_str).format(Identifier(*table.split(".")))
         else:
-            copy_sql = SQL("COPY {} FROM stdin (FORMAT 'csv')").format(Identifier(*table.split(".")))
+            copy_sql = SQL("COPY {table} ({cols}) FROM stdin (FORMAT 'csv'" + header_str).format(
+                table=Identifier(*table.split(".")),
+                cols=SQL(',').join([Identifier(col) for col in cols]))
 
         cursor.copy_expert(copy_sql, f)
         pg_conn.commit()
