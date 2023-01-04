@@ -1,4 +1,5 @@
 """Database helper functions"""
+from contextlib import contextmanager
 from typing import List, Union
 
 import psycopg2
@@ -110,3 +111,12 @@ def connect(db_config: Union[dict, str], **kwargs):
         return psycopg2.connect(**db_config, **kwargs)
     else:
         return psycopg2.connect(db_config, **kwargs)
+
+
+@contextmanager
+def connection(pg_uri: str, **kwargs):
+    pg_conn = connect(pg_uri, **kwargs)
+    try:
+        yield pg_conn
+    finally:
+        pg_conn.close()
