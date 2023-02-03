@@ -5,7 +5,7 @@ python3Packages:
 
 with python3Packages; buildPythonPackage rec {
     name = "x2pg";
-    version = "refs/tags/0.3.8";  # Include refs/tags/ to make compatible with newer nix channels (as on bats)
+    version = "refs/tags/0.3.9";  # Include refs/tags/ to make compatible with newer nix channels (as on bats)
 
     src = builtins.fetchGit {
         url = "git@github.com:cse-bristol/${name}.git";

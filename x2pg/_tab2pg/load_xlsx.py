@@ -57,6 +57,9 @@ def load(file: Union[str, IO],
         else:
             sheet: ReadOnlyWorksheet = workbook.worksheets[sheet]
 
+        if sheet.max_column is None or sheet.max_row is None:
+            sheet.calculate_dimension(force=True)
+
         if header_row is not None:
             headers = sheet.iter_rows(min_row=header_row + 1, max_row=header_row + 1, values_only=True)
             headers = next(headers)
