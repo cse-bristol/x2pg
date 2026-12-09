@@ -7,6 +7,10 @@ with python3Packages; buildPythonPackage rec {
     name = "x2pg";
     version = "refs/tags/0.3.9";  # Include refs/tags/ to make compatible with newer nix channels (as on bats)
 
+    # Defaults removed in newer python (aka newer nixos)
+    pyproject = true;
+    build-system = [ setuptools ];
+
     src = builtins.fetchGit {
         url = "git@github.com:cse-bristol/${name}.git";
         ref = "${version}";
