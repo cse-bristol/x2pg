@@ -1,5 +1,5 @@
 # Pin nixpkgs version to 20.09
-with (import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.09.tar.gz") {});
+with (import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/nixos-26.11.tar.gz") {});
 
 stdenv.mkDerivation rec {
   name = "x2pg";
